@@ -3,6 +3,7 @@ from backend.app.models.user import User
 from backend.app.models.patient import PatientProfile, HealthCondition
 from backend.app.models.caregiver import CaregiverProfile, CaregiverAssignment
 from backend.app.models.medicine import Medicine, MedicineSchedule, DoseLog
+from backend.app.models.notification import NotificationToken, NotificationLog
 
 __all__ = [
     "Role",
@@ -14,4 +15,6 @@ __all__ = [
     "Medicine",
     "MedicineSchedule",
     "DoseLog",
+    "NotificationToken",
+    "NotificationLog",
 ]

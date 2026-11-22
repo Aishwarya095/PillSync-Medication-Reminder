@@ -83,6 +83,28 @@ class SoundService {
     }
   }
 
+  // Snooze confirmation beep
+  playSnoozeBeep() {
+    try {
+      const ctx = this._getContext()
+      if (!ctx) return
+      const now = ctx.currentTime
+      const osc = ctx.createOscillator()
+      const gain = ctx.createGain()
+      osc.type = 'sine'
+      osc.frequency.setValueAtTime(440, now)
+      osc.frequency.exponentialRampToValueAtTime(330, now + 0.2)
+      gain.gain.setValueAtTime(0.12, now)
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2)
+      osc.connect(gain)
+      gain.connect(ctx.destination)
+      osc.start(now)
+      osc.stop(now + 0.2)
+    } catch (e) {
+      console.warn('Snooze beep error:', e)
+    }
+  }
+
   // Refill confirmation tone
   playRefillTone() {
     try {

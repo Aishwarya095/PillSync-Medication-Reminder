@@ -3,6 +3,11 @@ import api from '../services/api'
 import { useAuth } from '../context/AuthContext'
 import { sound } from '../utils/sound'
 import SidebarLayout from '../components/SidebarLayout'
+import MyMedicinesModule from '../components/MyMedicinesModule'
+import DosageSchedulesModule from '../components/DosageSchedulesModule'
+import MedicationHistoryModule from '../components/MedicationHistoryModule'
+import PushNotificationModule from '../components/PushNotificationModule'
+import MedicineReminderModal from '../components/MedicineReminderModal'
 import { 
   Pill, Clock, AlertTriangle, CheckCircle2, Plus, RefreshCw, Trash2, Edit3, 
   Search, ShieldAlert, Sparkles, Volume2, Bell, HeartPulse, User, Phone, 
@@ -139,6 +144,81 @@ export default function PatientDashboard() {
     diagnosed_date: '',
     notes: '',
   })
+
+  // -------------------------------------------------------------
+  // MILESTONE 2: SMART REMINDER MODAL STATE & ACTIONS
+  // -------------------------------------------------------------
+  const [activeReminder, setActiveReminder] = useState(null)
+  const [isReminderModalOpen, setIsReminderModalOpen] = useState(false)
+
+  const checkDueReminders = async () => {
+    if (!user || role !== 'PATIENT') return
+    try {
+      const res = await api.get('/medicines/reminders/due')
+      if (res.data && res.data.length > 0 && !isReminderModalOpen) {
+        setActiveReminder(res.data[0])
+        setIsReminderModalOpen(true)
+      }
+    } catch (err) {
+      console.warn('Reminder check:', err)
+    }
+  }
+
+  useEffect(() => {
+    if (user && role === 'PATIENT') {
+      checkDueReminders()
+      const timer = setInterval(checkDueReminders, 25000)
+      return () => clearInterval(timer)
+    }
+  }, [user, role, isReminderModalOpen])
+
+  const triggerTestReminder = () => {
+    const med = medicines.find(m => m.is_active) || medicines[0]
+    if (med) {
+      setActiveReminder({
+        medicine_id: med.id,
+        medicine_name: med.name,
+        dosage: med.dosage,
+        form: med.form || 'Tablet',
+        health_condition: med.health_condition || med.disease_category,
+        schedule_id: med.schedules?.[0]?.id || null,
+        scheduled_time: med.schedules?.[0]?.time_str || '08:00',
+        time_period: 'Morning',
+        instructions: med.instructions || 'Take with water after breakfast.',
+        current_stock: med.current_stock,
+        is_snoozed: false,
+        snooze_count: 0,
+      })
+    } else {
+      setActiveReminder({
+        medicine_id: 1,
+        medicine_name: 'Metformin XR',
+        dosage: '1000 mg',
+        form: 'Tablet',
+        health_condition: 'Type 2 Diabetes',
+        schedule_id: null,
+        scheduled_time: '08:00',
+        time_period: 'Morning',
+        instructions: 'Take after meals with water.',
+        current_stock: 30,
+        is_snoozed: false,
+        snooze_count: 0,
+      })
+    }
+    setIsReminderModalOpen(true)
+  }
+
+  const handleReminderAction = async (payload) => {
+    try {
+      const res = await api.post('/medicines/doses/action', payload)
+      setSummary(res.data)
+      loadPatientData()
+      showToast(`✓ Response recorded: ${payload.action}`)
+    } catch (err) {
+      console.error('Reminder action error:', err)
+      showToast('Failed to record dose response.')
+    }
+  }
 
   // -------------------------------------------------------------
   // CAREGIVER DATA STATES
@@ -486,7 +566,11 @@ export default function PatientDashboard() {
         <span className="font-bold text-slate-500">☷</span>
         <span>/</span>
         <span className="text-slate-600 font-semibold capitalize">
-          {activeSection === 'tracker' && 'Medication Tracker'}
+          {activeSection === 'tracker' && 'Live Intake Tracker'}
+          {activeSection === 'my_medicines' && 'My Medicines Cabinet (Milestone 2)'}
+          {activeSection === 'schedules' && 'Dosage Scheduling Module (Milestone 2)'}
+          {activeSection === 'history' && 'Medication History Tracking (Milestone 2)'}
+          {activeSection === 'notifications' && 'Push Notification Hub (Milestone 2)'}
           {activeSection === 'vitals' && 'Test Reports & Vitals'}
           {activeSection === 'patient_profile' && 'Patient Profile & Chronic Conditions (Milestone 1)'}
           {activeSection === 'caregiver_portal' && 'Caregiver Supervision Portal (Milestone 1)'}
@@ -508,7 +592,8 @@ export default function PatientDashboard() {
           </h1>
         </div>
 
-        <div className="flex items-center space-x-3">
+        <div className="flex items-center space-x-3 flex-wrap gap-2">
+          {/* Quick Sound Test */}
           <button
             onClick={() => {
               sound.playReminderAlarm()
@@ -519,6 +604,18 @@ export default function PatientDashboard() {
             <Volume2 className="w-4 h-4 text-blue-600" />
             <span>Test Sound</span>
           </button>
+
+          {/* Milestone 2: Test Interactive Reminder Popup */}
+          {role === 'PATIENT' && (
+            <button
+              onClick={triggerTestReminder}
+              className="flex items-center space-x-1.5 px-3.5 py-2 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-md shadow-amber-500/20 transition-all hover:scale-105 active:scale-95"
+              title="Test the 3-Action Medicine Reminder Popup (Taken, Missed, Snooze)"
+            >
+              <Bell className="w-4 h-4 animate-bounce" />
+              <span>🔔 Test Reminder Alert</span>
+            </button>
+          )}
 
           {activeSection === 'tracker' && role === 'PATIENT' && (
             <button
@@ -551,6 +648,42 @@ export default function PatientDashboard() {
           )}
         </div>
       </div>
+
+      {/* ========================================================= */}
+      {/* MILESTONE 2 CORE MODULES                                  */}
+      {/* ========================================================= */}
+
+      {/* MODULE 1: MY MEDICINES (FULL CRUD, SEARCH, STATUS & CONDITION FILTERS) */}
+      {activeSection === 'my_medicines' && (
+        <MyMedicinesModule
+          medicines={medicines}
+          onRefresh={loadPatientData}
+          showToast={showToast}
+          onOpenRefill={(med) => {
+            setSelectedMedForRefill(med)
+            setIsRefillModalOpen(true)
+          }}
+        />
+      )}
+
+      {/* MODULE 2: DOSAGE SCHEDULING (MORNING, AFTERNOON, NIGHT CATEGORIZED) */}
+      {activeSection === 'schedules' && (
+        <DosageSchedulesModule
+          medicines={medicines}
+          onRefresh={loadPatientData}
+          showToast={showToast}
+        />
+      )}
+
+      {/* MODULE 5: MEDICATION HISTORY TRACKING (DAILY, WEEKLY, MONTHLY) */}
+      {activeSection === 'history' && (
+        <MedicationHistoryModule showToast={showToast} />
+      )}
+
+      {/* MODULE 4: PUSH NOTIFICATIONS HUB (FCM & 4 ALERT TYPES) */}
+      {activeSection === 'notifications' && (
+        <PushNotificationModule showToast={showToast} />
+      )}
 
       {/* ========================================================= */}
       {/* SECTION 1: MEDICATION TRACKER (REFERENCE DRIBBBLE VIEW)    */}
@@ -2370,6 +2503,15 @@ export default function PatientDashboard() {
           </div>
         </div>
       )}
+      {/* ========================================================= */}
+      {/* MODAL: SMART MEDICINE REMINDER POPUP (MILESTONE 2)       */}
+      {/* ========================================================= */}
+      <MedicineReminderModal
+        isOpen={isReminderModalOpen}
+        reminder={activeReminder}
+        onAction={handleReminderAction}
+        onClose={() => setIsReminderModalOpen(false)}
+      />
     </SidebarLayout>
   )
 }

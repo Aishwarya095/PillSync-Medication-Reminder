@@ -6,7 +6,7 @@ import {
   Pill, LayoutDashboard, FileText, History, TrendingUp, ShieldAlert, 
   Settings, LogOut, Search, Bell, Menu, X, CheckCircle2, Sparkles, 
   UserCheck, ShieldCheck, Camera, Activity, HeartPulse, Zap, Users,
-  Check, ArrowRight, Shield, Lock, LogIn, KeyRound
+  Check, ArrowRight, Shield, Lock, LogIn, KeyRound, Calendar, Clock
 } from 'lucide-react'
 import ProjectRoadmapModal from './ProjectRoadmapModal'
 import AuthModal from './AuthModal'
@@ -76,6 +76,14 @@ export default function SidebarLayout({ children, activeSection, onSelectSection
           ],
         },
         {
+          group: 'Medication Management (M2)',
+          items: [
+            { id: 'my_medicines', label: 'System Medicine Catalog', icon: Pill, badge: 'M2' },
+            { id: 'schedules', label: 'All Dosage Schedules', icon: Calendar, badge: 'M2' },
+            { id: 'notifications', label: 'Notification Logs', icon: Bell, badge: 'FCM' },
+          ],
+        },
+        {
           group: 'Switch Role View',
           items: [
             { id: 'caregiver_portal', label: '🩺 Switch to Caregiver View', icon: UserCheck, roleTarget: 'CAREGIVER' },
@@ -85,7 +93,7 @@ export default function SidebarLayout({ children, activeSection, onSelectSection
         {
           group: 'Curriculum & Progress',
           items: [
-            { id: 'roadmap', label: '8-Week Project Roadmap', icon: TrendingUp, badge: 'M1 Done' },
+            { id: 'roadmap', label: '8-Week Project Roadmap', icon: TrendingUp, badge: 'M1 & M2 Done' },
           ],
         },
         {
@@ -101,9 +109,18 @@ export default function SidebarLayout({ children, activeSection, onSelectSection
     if (role === 'CAREGIVER') {
       return [
         {
-          group: 'Caregiver Portal (Milestone 1)',
+          group: 'Caregiver Supervision (M1)',
           items: [
             { id: 'caregiver_portal', label: 'Supervised Patients & Adherence', icon: Users, badge: 'Main' },
+          ],
+        },
+        {
+          group: 'Medication Management (M2)',
+          items: [
+            { id: 'my_medicines', label: 'Patient Medications', icon: Pill, badge: 'M2' },
+            { id: 'schedules', label: 'Dosage Schedules', icon: Calendar, badge: 'M2' },
+            { id: 'history', label: 'Medication History', icon: History, badge: 'M2' },
+            { id: 'notifications', label: 'Push Notification Alerts', icon: Bell, badge: 'FCM' },
           ],
         },
         {
@@ -116,7 +133,7 @@ export default function SidebarLayout({ children, activeSection, onSelectSection
         {
           group: 'Curriculum & Progress',
           items: [
-            { id: 'roadmap', label: '8-Week Project Roadmap', icon: TrendingUp, badge: 'M1 Done' },
+            { id: 'roadmap', label: '8-Week Project Roadmap', icon: TrendingUp, badge: 'M1 & M2 Done' },
           ],
         },
         {
@@ -132,16 +149,20 @@ export default function SidebarLayout({ children, activeSection, onSelectSection
     // Default: PATIENT
     return [
       {
-        group: 'Clinical Dashboard',
+        group: 'Medication Management (Milestone 2)',
         items: [
-          { id: 'tracker', label: 'Medication Tracker', icon: LayoutDashboard, badge: 'Main' },
-          { id: 'vitals', label: 'Test Reports & Vitals', icon: Activity },
+          { id: 'tracker', label: 'Live Intake Tracker', icon: LayoutDashboard, badge: 'Live' },
+          { id: 'my_medicines', label: 'My Medicines', icon: Pill, badge: 'M2' },
+          { id: 'schedules', label: 'Dosage Schedules', icon: Calendar, badge: 'M2' },
+          { id: 'history', label: 'Medication History', icon: History, badge: 'M2' },
+          { id: 'notifications', label: 'Push Notifications', icon: Bell, badge: 'FCM' },
         ],
       },
       {
-        group: 'Patient Record (Milestone 1)',
+        group: 'Clinical Profile (Milestone 1)',
         items: [
-          { id: 'patient_profile', label: 'Profile & Health Conditions', icon: HeartPulse },
+          { id: 'patient_profile', label: 'Profile & Conditions', icon: HeartPulse, badge: 'M1' },
+          { id: 'vitals', label: 'Test Reports & Vitals', icon: Activity },
         ],
       },
       {
@@ -154,7 +175,7 @@ export default function SidebarLayout({ children, activeSection, onSelectSection
       {
         group: 'Curriculum & Progress',
         items: [
-          { id: 'roadmap', label: '8-Week Project Roadmap', icon: TrendingUp, badge: 'M1 Done' },
+          { id: 'roadmap', label: '8-Week Project Roadmap', icon: TrendingUp, badge: 'M1 & M2 Done' },
         ],
       },
       {
