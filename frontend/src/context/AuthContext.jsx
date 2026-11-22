@@ -81,6 +81,17 @@ export function AuthProvider({ children }) {
 
     localStorage.setItem('pillsync_token', access_token)
     localStorage.setItem('pillsync_user', JSON.stringify(userData))
+
+    // Always store registered patient's email and password for seamless 1-click login and demo persistence
+    if ((registerData.role || role)?.toUpperCase() === 'PATIENT') {
+      localStorage.setItem('pillsync_registered_patient', JSON.stringify({
+        email: registerData.email,
+        password: registerData.password,
+        full_name: registerData.full_name || full_name,
+        role: 'PATIENT',
+      }))
+    }
+
     setUser(userData)
     return userData
   }

@@ -45,7 +45,14 @@ export default function SidebarLayout({ children, activeSection, onSelectSection
     setSwitchingRole(true)
     try {
       if (targetRole === 'PATIENT') {
-        await login('anu@gmail.com', 'Password123!')
+        const savedPatient = (() => {
+          try {
+            return JSON.parse(localStorage.getItem('pillsync_registered_patient'))
+          } catch { return null }
+        })()
+        const pEmail = savedPatient?.email || 'anu@gmail.com'
+        const pPass = savedPatient?.password || 'Password123!'
+        await login(pEmail, pPass)
         if (onSelectSection) onSelectSection('tracker')
       } else if (targetRole === 'CAREGIVER') {
         await login('bob_caregiver@example.com', 'CaregiverPassword123!')
