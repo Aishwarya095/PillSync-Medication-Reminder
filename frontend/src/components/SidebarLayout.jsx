@@ -20,6 +20,18 @@ export default function SidebarLayout({ children, activeSection, onSelectSection
   const [authModalMode, setAuthModalMode] = useState('login')
   const [switchingRole, setSwitchingRole] = useState(false)
 
+  // Auto-open modal if user visits /login or /register directly
+  React.useEffect(() => {
+    const path = window.location.pathname.toLowerCase()
+    if (path.includes('login')) {
+      setAuthModalMode('login')
+      setIsAuthModalOpen(true)
+    } else if (path.includes('register')) {
+      setAuthModalMode('register')
+      setIsAuthModalOpen(true)
+    }
+  }, [])
+
   // In-App Logout: Never redirects away to another page!
   const handleLogout = () => {
     logout()

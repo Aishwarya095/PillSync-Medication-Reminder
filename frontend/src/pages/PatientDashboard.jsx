@@ -73,17 +73,25 @@ export default function PatientDashboard() {
   const { user, login } = useAuth()
   const role = user?.role?.toUpperCase() || 'PATIENT'
 
-  // Active section automatically defaults to that role's primary view
+  // Active section automatically defaults to that role's primary view or URL route
   const [activeSection, setActiveSection] = useState(() => {
+    const path = window.location.pathname.toLowerCase()
+    if (path.includes('admin')) return 'admin_portal'
+    if (path.includes('caregiver')) return 'caregiver_portal'
     const savedRole = user?.role?.toUpperCase()
     if (savedRole === 'ADMIN') return 'admin_portal'
     if (savedRole === 'CAREGIVER') return 'caregiver_portal'
     return 'tracker'
   })
 
-  // Synchronize active section whenever role changes
+  // Synchronize active section whenever role or route changes
   useEffect(() => {
-    if (role === 'ADMIN') {
+    const path = window.location.pathname.toLowerCase()
+    if (path.includes('admin')) {
+      setActiveSection('admin_portal')
+    } else if (path.includes('caregiver')) {
+      setActiveSection('caregiver_portal')
+    } else if (role === 'ADMIN') {
       setActiveSection('admin_portal')
     } else if (role === 'CAREGIVER') {
       setActiveSection('caregiver_portal')
