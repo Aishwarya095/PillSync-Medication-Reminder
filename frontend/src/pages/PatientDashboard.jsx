@@ -690,7 +690,7 @@ export default function PatientDashboard() {
 
       {/* MODULE 4: PUSH NOTIFICATIONS HUB (FCM & 4 ALERT TYPES) */}
       {activeSection === 'notifications' && (
-        <PushNotificationModule showToast={showToast} />
+        <PushNotificationModule showToast={showToast} medicines={medicines} />
       )}
 
       {/* ========================================================= */}

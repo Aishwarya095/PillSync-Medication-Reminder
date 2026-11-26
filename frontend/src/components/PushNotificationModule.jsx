@@ -39,7 +39,7 @@ const NOTIFICATION_TYPES = [
   },
 ]
 
-export default function PushNotificationModule({ showToast }) {
+export default function PushNotificationModule({ showToast, medicines = [] }) {
   const [tokenRecord, setTokenRecord] = useState(null)
   const [loadingToken, setLoadingToken] = useState(false)
   const [history, setHistory] = useState([])
@@ -57,6 +57,22 @@ export default function PushNotificationModule({ showToast }) {
   const [title, setTitle] = useState(NOTIFICATION_TYPES[0].defaultTitle)
   const [body, setBody] = useState(NOTIFICATION_TYPES[0].defaultBody)
   const [sending, setSending] = useState(false)
+
+  // Scheduled Medicines for Google Calendar
+  const [schedules, setSchedules] = useState([])
+  const [loadingSchedules, setLoadingSchedules] = useState(false)
+
+  const loadSchedules = async () => {
+    setLoadingSchedules(true)
+    try {
+      const res = await api.get('/medicines/schedules/all?is_active_only=true')
+      setSchedules(res.data || [])
+    } catch (err) {
+      console.error('Error fetching schedules for calendar:', err)
+    } finally {
+      setLoadingSchedules(false)
+    }
+  }
 
   const loadToken = async () => {
     setLoadingToken(true)
@@ -88,7 +104,59 @@ export default function PushNotificationModule({ showToast }) {
   useEffect(() => {
     loadToken()
     loadHistory()
+    loadSchedules()
   }, [])
+
+  // Dynamic scheduled medicines list for Google Calendar sync
+  const displayCalendarItems = React.useMemo(() => {
+    if (schedules && schedules.length > 0) {
+      return schedules.map((s) => ({
+        id: s.id,
+        name: s.medicine_name,
+        dosage: s.dosage,
+        time_str: s.time_str,
+        repeat_days: s.repeat_days || 'Daily',
+        instructions: s.instructions,
+        meal_relation: s.meal_relation,
+        health_condition: s.health_condition,
+      }))
+    }
+    if (medicines && medicines.length > 0) {
+      return medicines.flatMap((m) => {
+        const times = m.schedule_times && m.schedule_times.length > 0 ? m.schedule_times : ['08:00']
+        return times.map((t, idx) => ({
+          id: `${m.id}-${idx}`,
+          name: m.name,
+          dosage: m.dosage,
+          time_str: t,
+          repeat_days: 'Daily',
+          instructions: m.instructions,
+          meal_relation: m.meal_relation,
+          health_condition: m.health_condition,
+        }))
+      })
+    }
+    return [
+      {
+        id: 'default-1',
+        name: 'Metformin',
+        dosage: '500 mg',
+        time_str: '08:00',
+        repeat_days: 'Daily',
+        instructions: 'Take 1 tablet with water after breakfast.',
+        meal_relation: 'After',
+      },
+      {
+        id: 'default-2',
+        name: 'Kefuclav',
+        dosage: '500 mg',
+        time_str: '16:00',
+        repeat_days: 'Daily',
+        instructions: 'Take 1 tablet every 8 hours after food.',
+        meal_relation: 'After',
+      },
+    ]
+  }, [schedules, medicines])
 
   const handleRegisterToken = async () => {
     try {
@@ -266,54 +334,66 @@ export default function PushNotificationModule({ showToast }) {
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-          {/* Action 1: Add Sample Metformin Reminder */}
-          <div className="bg-white/10 p-4 rounded-2xl border border-white/10 flex flex-col justify-between space-y-3">
-            <div>
-              <div className="text-xs font-bold text-white flex items-center space-x-1.5">
-                <span>📅 1-Click Sync Sample Reminder</span>
-              </div>
-              <p className="text-[11px] text-blue-200 mt-1">
-                Creates a recurring daily 08:00 AM Metformin reminder with a 10-minute pre-dose alarm in your personal Google Calendar.
-              </p>
-            </div>
-            <a
-              href={buildGoogleCalendarUrl({
-                medicineName: 'Metformin',
-                dosage: '500 mg',
-                timeStr: '08:00',
-                repeatDays: 'Daily',
-                instructions: 'Take 1 tablet with water after breakfast.',
-                mealRelation: 'After',
-              })}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center justify-center space-x-1.5 py-2 px-3.5 rounded-xl bg-white hover:bg-blue-50 text-blue-900 font-extrabold text-xs shadow-md transition-all hover:scale-[1.02]"
-            >
-              <span>Add Metformin to Google Calendar</span>
-              <ExternalLink className="w-3.5 h-3.5 text-blue-700" />
-            </a>
+        <div className="space-y-3 pt-2">
+          <div className="text-xs font-bold text-blue-200 flex items-center justify-between">
+            <span>Your Scheduled Medications ({displayCalendarItems.length} Available for Calendar Sync):</span>
+            <span className="text-[10px] text-blue-300">Click to sync any dose or export all</span>
           </div>
 
-          {/* Action 2: Export All Medication Schedules (.ics) */}
-          <div className="bg-white/10 p-4 rounded-2xl border border-white/10 flex flex-col justify-between space-y-3">
-            <div>
-              <div className="text-xs font-bold text-white flex items-center space-x-1.5">
-                <span>📥 Export All Schedules for Google Calendar</span>
+          {/* Dynamic grid for all patient medicines */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {displayCalendarItems.map((item) => (
+              <div
+                key={item.id}
+                className="bg-white/10 hover:bg-white/15 p-4 rounded-2xl border border-white/15 flex flex-col justify-between space-y-3 transition-all"
+              >
+                <div>
+                  <div className="text-xs font-bold text-white flex items-center justify-between">
+                    <span className="truncate">💊 {item.name}</span>
+                    <span className="text-[10px] bg-blue-500/30 text-blue-200 px-2 py-0.5 rounded-md font-mono shrink-0">
+                      {item.time_str}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-blue-200 mt-1">
+                    Dosage: <strong className="text-white">{item.dosage}</strong> • Repeat: {item.repeat_days}
+                    {item.health_condition && ` • (${item.health_condition})`}
+                  </p>
+                </div>
+
+                <a
+                  href={buildGoogleCalendarUrl({
+                    medicineName: item.name,
+                    dosage: item.dosage,
+                    timeStr: item.time_str,
+                    repeatDays: item.repeat_days,
+                    instructions: item.instructions,
+                    mealRelation: item.meal_relation,
+                  })}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center space-x-1.5 py-2 px-3.5 rounded-xl bg-white hover:bg-blue-50 text-blue-900 font-extrabold text-xs shadow-md transition-all hover:scale-[1.02]"
+                >
+                  <span>Add {item.name} ({item.time_str}) to Google Calendar</span>
+                  <ExternalLink className="w-3.5 h-3.5 text-blue-700" />
+                </a>
               </div>
-              <p className="text-[11px] text-blue-200 mt-1">
-                Downloads an RFC 5545 universal iCal (.ics) file with pre-configured VALARM sound notifications importable into Google Calendar.
-              </p>
-            </div>
+            ))}
+          </div>
+
+          {/* Export All Schedules Button */}
+          <div className="pt-3 border-t border-white/10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <span className="text-xs text-blue-200">
+              Want all {displayCalendarItems.length} medication reminders imported into your calendar at once?
+            </span>
             <button
               onClick={() => {
-                downloadICalendar([], 'Patient')
-                showToast && showToast('✓ Medication schedule calendar (.ics) downloaded for Google Calendar!')
+                downloadICalendar(displayCalendarItems, 'Patient')
+                showToast && showToast(`✓ Downloaded calendar with all ${displayCalendarItems.length} medications!`)
               }}
-              className="inline-flex items-center justify-center space-x-1.5 py-2 px-3.5 rounded-xl bg-blue-500 hover:bg-blue-600 text-white font-extrabold text-xs shadow-md transition-all hover:scale-[1.02]"
+              className="inline-flex items-center justify-center space-x-2 py-2.5 px-4 rounded-xl bg-blue-500 hover:bg-blue-600 text-white font-extrabold text-xs shadow-md transition-all hover:scale-[1.02] shrink-0"
             >
-              <span>Download .ics Calendar File</span>
               <Download className="w-3.5 h-3.5" />
+              <span>Export All ({displayCalendarItems.length} Medicines) to Calendar (.ics)</span>
             </button>
           </div>
         </div>
