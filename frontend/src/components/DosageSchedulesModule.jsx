@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import api from '../services/api'
 import { sound } from '../utils/sound'
+import { buildGoogleCalendarUrl, downloadICalendar } from '../utils/calendar'
 import { 
   Calendar, Clock, Plus, Trash2, Edit3, CheckCircle2, AlertCircle, 
-  Sun, Sunset, Moon, Sparkles, Filter, ChevronRight, X, ToggleLeft, ToggleRight
+  Sun, Sunset, Moon, Sparkles, Filter, ChevronRight, X, ToggleLeft, ToggleRight,
+  ExternalLink
 } from 'lucide-react'
 
 const PERIOD_COLORS = {
@@ -229,13 +231,27 @@ export default function DosageSchedulesModule({
               Configure precise dose quantities, timings, frequencies, and repeat patterns categorized by Morning (8:00 AM), Afternoon (2:00 PM), and Night (9:00 PM) intervals.
             </p>
           </div>
-          <button
-            onClick={openAdd}
-            className="flex items-center space-x-2 px-5 py-2.5 rounded-2xl bg-white hover:bg-emerald-50 text-emerald-800 font-extrabold text-xs shadow-lg shadow-black/10 transition-all hover:scale-105 active:scale-95"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Configure Schedule</span>
-          </button>
+          <div className="flex items-center space-x-2.5 flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                downloadICalendar(schedules, 'Patient')
+                showToast && showToast('✓ Exported schedule (.ics) for Google Calendar!')
+              }}
+              className="flex items-center space-x-1.5 px-3.5 py-2.5 rounded-2xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs backdrop-blur-sm border border-white/20 transition-all hover:scale-105"
+              title="Export all medication schedules as an iCal (.ics) file for Google Calendar"
+            >
+              <Calendar className="w-4 h-4 text-emerald-300" />
+              <span>Sync Google Calendar (.ics)</span>
+            </button>
+            <button
+              onClick={openAdd}
+              className="flex items-center space-x-2 px-5 py-2.5 rounded-2xl bg-white hover:bg-emerald-50 text-emerald-800 font-extrabold text-xs shadow-lg shadow-black/10 transition-all hover:scale-105 active:scale-95"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Configure Schedule</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -368,22 +384,42 @@ export default function DosageSchedulesModule({
                         </div>
                       </div>
 
-                      {/* Schedule Actions */}
-                      <div className="mt-3 pt-2 border-t border-slate-200/60 flex items-center justify-end space-x-2">
-                        <button
-                          onClick={() => openEdit(s)}
-                          className="p-1.5 rounded-lg hover:bg-white text-slate-500 hover:text-blue-600 transition-colors"
-                          title="Edit Schedule"
+                      {/* Schedule Actions & Google Calendar 1-Click Sync */}
+                      <div className="mt-3 pt-2 border-t border-slate-200/60 flex items-center justify-between gap-1 flex-wrap">
+                        <a
+                          href={buildGoogleCalendarUrl({
+                            medicineName: s.medicine_name,
+                            dosage: s.dosage,
+                            timeStr: s.time_str,
+                            repeatDays: s.repeat_days,
+                            instructions: s.instructions,
+                            mealRelation: s.meal_relation,
+                          })}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-xl bg-white/90 hover:bg-white text-emerald-800 border border-emerald-300 text-[10px] font-bold shadow-2xs hover:shadow-xs transition-all hover:scale-105"
+                          title="Add recurring reminder event directly into Google Calendar with automated push notification alerts"
                         >
-                          <Edit3 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={() => handleDelete(s.id)}
-                          className="p-1.5 rounded-lg hover:bg-white text-slate-500 hover:text-rose-600 transition-colors"
-                          title="Delete Schedule"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                          <span>📅 Add to Google Calendar</span>
+                          <ExternalLink className="w-2.5 h-2.5 text-emerald-600" />
+                        </a>
+
+                        <div className="flex items-center space-x-1">
+                          <button
+                            onClick={() => openEdit(s)}
+                            className="p-1.5 rounded-lg hover:bg-white text-slate-500 hover:text-blue-600 transition-colors"
+                            title="Edit Schedule"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => handleDelete(s.id)}
+                            className="p-1.5 rounded-lg hover:bg-white text-slate-500 hover:text-rose-600 transition-colors"
+                            title="Delete Schedule"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </div>
                     </div>
                   ))}

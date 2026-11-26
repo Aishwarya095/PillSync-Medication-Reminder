@@ -1,6 +1,6 @@
 from datetime import datetime, date, timedelta
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi import APIRouter, Depends, HTTPException, status, Query, Response
 from sqlalchemy.orm import Session
 
 from backend.app.core.database import get_db
@@ -231,6 +231,116 @@ def get_all_schedules(
             )
         )
     return results
+
+
+@router.get("/schedules/export/ical", summary="Export all medication schedules as an iCalendar (.ics) file for Google Calendar")
+def export_schedules_ical(
+    patient_id: Optional[int] = Query(None, description="Optional target patient ID for caregivers/admins"),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Generates an RFC 5545 compliant iCalendar (.ics) feed importable into Google Calendar, Apple Calendar, and Outlook."""
+    target_user_id = _verify_target_patient_access(patient_id, current_user, db)
+    meds = db.query(Medicine).filter(Medicine.user_id == target_user_id, Medicine.is_active == True).all()
+    med_map = {m.id: m for m in meds}
+    if not med_map:
+        return Response(content="BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//PillSync//EN\r\nEND:VCALENDAR", media_type="text/calendar")
+
+    schedules = db.query(MedicineSchedule).filter(
+        MedicineSchedule.medicine_id.in_(list(med_map.keys())),
+        MedicineSchedule.is_active == True
+    ).all()
+
+    now_utc = datetime.utcnow().strftime("%Y%m%dT%H%M%SZ")
+    today = date.today()
+
+    lines = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//PillSync Healthcare//Medication Reminder System//EN",
+        "CALSCALE:GREGORIAN",
+        "METHOD:PUBLISH",
+        "X-WR-CALNAME:PillSync Medication Schedules",
+        "X-WR-TIMEZONE:UTC",
+    ]
+
+    for s in schedules:
+        m = med_map.get(s.medicine_id)
+        if not m:
+            continue
+        try:
+            h, minute = map(int, s.time_str.split(":"))
+        except Exception:
+            h, minute = 8, 0
+
+        dt_start = datetime(today.year, today.month, today.day, h, minute).strftime("%Y%m%dT%H%M%SZ")
+        dt_end = (datetime(today.year, today.month, today.day, h, minute) + timedelta(minutes=15)).strftime("%Y%m%dT%H%M%SZ")
+        rrule = "RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR" if s.repeat_days == "Weekdays" else "RRULE:FREQ=DAILY"
+
+        lines.extend([
+            "BEGIN:VEVENT",
+            f"UID:pillsync-sched-{s.id}-{now_utc}@pillsync.health",
+            f"DTSTAMP:{now_utc}",
+            f"DTSTART:{dt_start}",
+            f"DTEND:{dt_end}",
+            rrule,
+            f"SUMMARY:💊 PillSync: {m.name} ({s.dosage or m.dosage})",
+            f"DESCRIPTION:PillSync Medication Reminder\\nMedicine: {m.name}\\nDosage: {s.dosage or m.dosage}\\nInstructions: {m.instructions or 'Take as prescribed.'}\\nMeal Relation: {m.meal_relation or 'As prescribed'}",
+            "STATUS:CONFIRMED",
+            "BEGIN:VALARM",
+            "TRIGGER:-PT10M",
+            "ACTION:DISPLAY",
+            f"DESCRIPTION:PillSync: Time for {m.name}",
+            "END:VALARM",
+            "END:VEVENT",
+        ])
+
+    lines.append("END:VCALENDAR")
+    ical_content = "\r\n".join(lines)
+
+    return Response(
+        content=ical_content,
+        media_type="text/calendar",
+        headers={"Content-Disposition": 'attachment; filename="pillsync_medications.ics"'}
+    )
+
+
+@router.get("/schedules/{schedule_id}/google-calendar-url", summary="Get Google Calendar web event URL for a schedule")
+def get_schedule_google_calendar_url(
+    schedule_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Returns a direct Google Calendar template URL for adding the recurring reminder with 1 click."""
+    sched = db.query(MedicineSchedule).filter(MedicineSchedule.id == schedule_id).first()
+    if not sched:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Schedule not found")
+
+    med = db.query(Medicine).filter(Medicine.id == sched.medicine_id).first()
+    if not med:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Medicine not found")
+
+    _verify_target_patient_access(med.user_id, current_user, db)
+
+    import urllib.parse
+    title = urllib.parse.quote(f"💊 PillSync: {med.name} ({sched.dosage or med.dosage})")
+    details = urllib.parse.quote(
+        f"PillSync Medication Reminder\nMedicine: {med.name}\nDosage: {sched.dosage or med.dosage}\nTime: {sched.time_str}\nInstructions: {med.instructions or 'Take as directed.'}\nMeal: {med.meal_relation or 'As prescribed'}\n\nLog dose on PillSync: http://127.0.0.1:5173/patient"
+    )
+
+    today = date.today()
+    try:
+        h, m = map(int, sched.time_str.split(":"))
+    except Exception:
+        h, m = 8, 0
+
+    start_dt = datetime(today.year, today.month, today.day, h, m)
+    end_dt = start_dt + timedelta(minutes=15)
+    dates_str = f"{start_dt.strftime('%Y%m%dT%H%M%SZ')}/{end_dt.strftime('%Y%m%dT%H%M%SZ')}"
+    recur = "RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR" if sched.repeat_days == "Weekdays" else "RRULE:FREQ=DAILY"
+
+    gcal_url = f"https://calendar.google.com/calendar/render?action=TEMPLATE&text={title}&details={details}&dates={dates_str}&recur={recur}"
+    return {"google_calendar_url": gcal_url, "medicine_name": med.name, "time_str": sched.time_str}
 
 
 @router.post("/schedules", response_model=ScheduleDetailResponse, status_code=status.HTTP_201_CREATED)

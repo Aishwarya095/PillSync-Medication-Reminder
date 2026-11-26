@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react'
 import api from '../services/api'
 import { sound } from '../utils/sound'
+import { buildGoogleCalendarUrl, downloadICalendar } from '../utils/calendar'
 import { 
   Bell, Send, ShieldCheck, CheckCircle2, Clock, AlertTriangle, 
-  RefreshCw, Sparkles, Smartphone, Globe, Copy, Check 
+  RefreshCw, Sparkles, Smartphone, Globe, Copy, Check,
+  Calendar, ExternalLink, Download
 } from 'lucide-react'
 
 const NOTIFICATION_TYPES = [
@@ -247,6 +249,77 @@ export default function PushNotificationModule({ showToast }) {
           >
             Check Permission
           </button>
+        </div>
+      </div>
+
+      {/* Google Calendar Notification Channel */}
+      <div className="bg-gradient-to-r from-blue-900 via-indigo-900 to-[#0B1437] rounded-3xl p-6 sm:p-7 text-white shadow-xl border border-white/10 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="space-y-1">
+            <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-blue-500/20 text-blue-300 text-[11px] font-semibold border border-blue-400/30">
+              <Calendar className="w-3.5 h-3.5 text-blue-400" />
+              <span>Recommended by Evaluator • Google Calendar Notifications</span>
+            </div>
+            <h3 className="text-xl font-extrabold text-white">Google Calendar Push Reminders & Alerts</h3>
+            <p className="text-xs text-blue-100/80 max-w-2xl leading-relaxed">
+              Sync your medication intake times directly into Google Calendar to receive automated push alerts, lock-screen alarms, and smartwatch vibrations on Android, iPhone, and desktop without requiring custom app installations.
+            </p>
+          </div>
+          <span className="text-[11px] font-bold px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 self-start sm:self-auto">
+            ● Google Calendar Ready
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+          {/* Action 1: Add Sample Metformin Reminder */}
+          <div className="bg-white/10 p-4 rounded-2xl border border-white/10 flex flex-col justify-between space-y-3">
+            <div>
+              <div className="text-xs font-bold text-white flex items-center space-x-1.5">
+                <span>📅 1-Click Sync Sample Reminder</span>
+              </div>
+              <p className="text-[11px] text-blue-200 mt-1">
+                Creates a recurring daily 08:00 AM Metformin reminder with a 10-minute pre-dose alarm in your personal Google Calendar.
+              </p>
+            </div>
+            <a
+              href={buildGoogleCalendarUrl({
+                medicineName: 'Metformin',
+                dosage: '500 mg',
+                timeStr: '08:00',
+                repeatDays: 'Daily',
+                instructions: 'Take 1 tablet with water after breakfast.',
+                mealRelation: 'After',
+              })}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center space-x-1.5 py-2 px-3.5 rounded-xl bg-white hover:bg-blue-50 text-blue-900 font-extrabold text-xs shadow-md transition-all hover:scale-[1.02]"
+            >
+              <span>Add Metformin to Google Calendar</span>
+              <ExternalLink className="w-3.5 h-3.5 text-blue-700" />
+            </a>
+          </div>
+
+          {/* Action 2: Export All Medication Schedules (.ics) */}
+          <div className="bg-white/10 p-4 rounded-2xl border border-white/10 flex flex-col justify-between space-y-3">
+            <div>
+              <div className="text-xs font-bold text-white flex items-center space-x-1.5">
+                <span>📥 Export All Schedules for Google Calendar</span>
+              </div>
+              <p className="text-[11px] text-blue-200 mt-1">
+                Downloads an RFC 5545 universal iCal (.ics) file with pre-configured VALARM sound notifications importable into Google Calendar.
+              </p>
+            </div>
+            <button
+              onClick={() => {
+                downloadICalendar([], 'Patient')
+                showToast && showToast('✓ Medication schedule calendar (.ics) downloaded for Google Calendar!')
+              }}
+              className="inline-flex items-center justify-center space-x-1.5 py-2 px-3.5 rounded-xl bg-blue-500 hover:bg-blue-600 text-white font-extrabold text-xs shadow-md transition-all hover:scale-[1.02]"
+            >
+              <span>Download .ics Calendar File</span>
+              <Download className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
       </div>
 

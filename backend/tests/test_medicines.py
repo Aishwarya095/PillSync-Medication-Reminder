@@ -185,3 +185,44 @@ def test_05_delete_medicine(client: TestClient, patient_token: str):
         headers={"Authorization": f"Bearer {patient_token}"},
     )
     assert get_resp.status_code == 404
+
+
+def test_06_google_calendar_and_ical_export(client: TestClient, patient_token: str):
+    """Test Google Calendar template URL and iCal (.ics) export endpoints."""
+    # Create medicine with a schedule
+    med_resp = client.post(
+        "/api/v1/medicines",
+        json={
+            "name": "Calendar Med",
+            "dosage": "250 mg",
+            "form": "Capsule",
+            "disease_category": "Wellness",
+            "current_stock": 30,
+            "low_stock_threshold": 5,
+            "schedule_times": ["09:00"],
+        },
+        headers={"Authorization": f"Bearer {patient_token}"},
+    )
+    assert med_resp.status_code == 201
+    sched_id = med_resp.json()["schedules"][0]["id"]
+
+    # Test Google Calendar web URL generation
+    gcal_resp = client.get(
+        f"/api/v1/medicines/schedules/{sched_id}/google-calendar-url",
+        headers={"Authorization": f"Bearer {patient_token}"},
+    )
+    assert gcal_resp.status_code == 200
+    assert "calendar.google.com" in gcal_resp.json()["google_calendar_url"]
+    assert "Calendar%20Med" in gcal_resp.json()["google_calendar_url"]
+
+    # Test iCal export
+    ical_resp = client.get(
+        "/api/v1/medicines/schedules/export/ical",
+        headers={"Authorization": f"Bearer {patient_token}"},
+    )
+    assert ical_resp.status_code == 200
+    assert "text/calendar" in ical_resp.headers["content-type"]
+    assert "BEGIN:VCALENDAR" in ical_resp.text
+    assert "Calendar Med" in ical_resp.text
+    assert "END:VCALENDAR" in ical_resp.text
+
