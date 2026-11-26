@@ -256,10 +256,6 @@ export default function PushNotificationModule({ showToast }) {
       <div className="bg-gradient-to-r from-blue-900 via-indigo-900 to-[#0B1437] rounded-3xl p-6 sm:p-7 text-white shadow-xl border border-white/10 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="space-y-1">
-            <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-blue-500/20 text-blue-300 text-[11px] font-semibold border border-blue-400/30">
-              <Calendar className="w-3.5 h-3.5 text-blue-400" />
-              <span>Recommended by Evaluator • Google Calendar Notifications</span>
-            </div>
             <h3 className="text-xl font-extrabold text-white">Google Calendar Push Reminders & Alerts</h3>
             <p className="text-xs text-blue-100/80 max-w-2xl leading-relaxed">
               Sync your medication intake times directly into Google Calendar to receive automated push alerts, lock-screen alarms, and smartwatch vibrations on Android, iPhone, and desktop without requiring custom app installations.
