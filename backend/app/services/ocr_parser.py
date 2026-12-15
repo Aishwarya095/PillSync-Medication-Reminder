@@ -100,7 +100,9 @@ def _infer_frequency_and_times(text_lower: str) -> Tuple[str, List[str]]:
 
 
 def _infer_dosage(line: str) -> str:
-    m = re.search(r"\b(\d+(?:\.\d+)?\s*(?:mg|mcg|g|ml|iu|units|drops?|puffs?))\b", line, re.IGNORECASE)
+    # Normalize common OCR misreads of "mg" (e.g., "350m]", "500mq", "500 m}")
+    cleaned = re.sub(r"\b(\d+(?:\.\d+)?)\s*m[\]\}\)q](?!\w)", r"\1 mg", line, flags=re.IGNORECASE)
+    m = re.search(r"\b(\d+(?:\.\d+)?\s*(?:mg|mcg|g|ml|iu|units|drops?|puffs?))\b", cleaned, re.IGNORECASE)
     if m:
         return re.sub(r"\s+", " ", m.group(1).strip())
     return "500 mg"
@@ -185,16 +187,17 @@ def parse_prescription_text(raw_text: str) -> Tuple[List[ExtractedMedicineItem],
                     matched_known = close[0]
                     break
 
-        # Also check explicit clinical Rx prefix format AND noisy cursive Tesseract equivalents of Tab/Cap (fab, ab, iab, teb, cob, cop, cab)
+        # Also check explicit clinical Rx prefix format AND noisy cursive Tesseract equivalents of Tab/Cap (fab, ab, iab, teb, cob, cop, cab, taki])
         rx_prefix_match = re.match(
-            r"^(?:\d+[\.\)]\s*)?(?:rx[:\s]+)?(?:tab\.?|fab\.?|ab[:\.]?|iab\.?|teb\.?|lab\.?|cap\.?|cop\.?|cob\.?|cab\.?|syp\.?|inj\.?|tablet|capsule|syrup)\s*[':\-\s]*([A-Za-z][a-zA-Z0-9\-]{2,}(?:\s+[A-Za-z0-9][a-zA-Z0-9\-]*)?)",
+            r"^(?:\d+[\.\)]\s*)?(?:rx[:\s]+)?(?:tab\.?|fab\.?|ab[:\.]?|iab\.?|teb\.?|lab\.?|taki[\]\.]?|cap\.?|cop\.?|cob\.?|cab\.?|syp\.?|inj\.?|tablet|capsule|syrup)\s*[':\-\s]*([A-Za-z][a-zA-Z0-9\-]{2,}(?:\s+[A-Za-z0-9][a-zA-Z0-9\-]*)?)",
             line,
             re.IGNORECASE,
         )
 
+        normalized_line_lower = re.sub(r"\b(\d+(?:\.\d+)?)\s*m[\]\}\)q](?!\w)", r"\1 mg", line_lower)
         is_header_start = any(line_lower.startswith(p) for p in skip_prefixes) and not matched_known
-        has_dosage_signal = bool(re.search(r"\b\d+(?:\.\d+)?\s*(?:mg|mcg|g|ml|iu)\b", line_lower))
-        has_form_prefix = bool(re.match(r"^(?:\d+[\.\)]\s*)?(?:tab\.?|fab\.?|ab[:\.]|ab\s+\d*\s*[a-z]{3,}|iab\.?|teb\.?|cap\.?|cop\.?|cob\.?|cab\.?|syp\.?|inj\.?|rx[:\s]+)", line_lower))
+        has_dosage_signal = bool(re.search(r"\b\d+(?:\.\d+)?\s*(?:mg|mcg|g|ml|iu)\b", normalized_line_lower))
+        has_form_prefix = bool(re.match(r"^(?:\d+[\.\)]\s*)?(?:tab\.?|fab\.?|ab[:\.]|ab\s+\d*\s*[a-z]{3,}|iab\.?|teb\.?|taki[\]\.]?|cap\.?|cop\.?|cob\.?|cab\.?|syp\.?|inj\.?|rx[:\s]+)", line_lower))
 
         if not matched_known and (is_header_start or is_header_line or not (has_dosage_signal or has_form_prefix)):
             continue
@@ -207,19 +210,22 @@ def parse_prescription_text(raw_text: str) -> Tuple[List[ExtractedMedicineItem],
             confidence = 0.96
         else:
             category, condition, def_form, def_meal = ("General", None, "Tablet", "After Meal")
-            # For noisy lines like "ab 7 Coy ||" or "ab: fesipdoc i. 5", pick longest alpha drug candidate after prefix
+            # Strip leading Rx form token if present, then select best alphabetic drug token (>=3 chars)
             cleaned_after_prefix = re.sub(
-                r"^(?:\d+[\.\)]\s*)?(?:rx[:\s]+)?(?:tab\.?|fab\.?|ab[:\.]?|iab\.?|teb\.?|lab\.?|cap\.?|cop\.?|cob\.?|cab\.?|syp\.?|inj\.?)[\s':\-]*\d*\s*",
+                r"^(?:\d+[\.\)]\s*)?(?:rx[:\s]+)?(?:tab\.?|fab\.?|ab[:\.]?|iab\.?|teb\.?|lab\.?|taki[\]\.]?|cap\.?|cop\.?|cob\.?|cab\.?|syp\.?|inj\.?)[\s':\-\]]*\d*\s*",
                 "",
                 line,
                 flags=re.IGNORECASE,
             ).strip()
-            alpha_tokens = [tok for tok in re.findall(r"[A-Za-z]{3,}", cleaned_after_prefix) if tok.lower() not in {"after", "before", "food", "meal", "daily", "twice", "once", "days", "qty"}]
+            alpha_tokens = [
+                tok for tok in re.findall(r"[A-Za-z]{3,}", cleaned_after_prefix)
+                if tok.lower() not in {"after", "before", "food", "meal", "daily", "twice", "once", "days", "qty", "pack"}
+            ]
             if alpha_tokens:
                 med_name = alpha_tokens[0].title()
             else:
                 med_name = rx_prefix_match.group(1).strip().title() if rx_prefix_match else ""
-            is_noisy_handwriting = bool(re.match(r"^(?:fab|ab[:\.\s]|iab|teb|cob|cop|cab)", line_lower))
+            is_noisy_handwriting = bool(re.match(r"^(?:fab|ab[:\.\s]|iab|teb|taki|cob|cop|cab)", line_lower)) or ("m]" in line_lower)
             confidence = 0.68 if is_noisy_handwriting else 0.84
 
         # Clean non-name trailing dosage words if captured

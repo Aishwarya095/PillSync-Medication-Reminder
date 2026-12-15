@@ -242,3 +242,18 @@ ANNUR BRANCH"""
     assert coy_med["frequency"] == "Twice daily"
     assert coy_med["schedule_times"] == ["08:00", "20:00"]
 
+    # Also verify cursive 'Taki]' / '350m]' noisy dosage line extracts 350 mg without matching clinic/medical headers
+    taki_rx = """SUBAM MEDICALS
+ANNUR BRANCH
+Taki] U15uqa'e 27 350m] [ger 0)"""
+    taki_resp = client.post(
+        "/api/v1/ocr/parse",
+        json={"raw_text": taki_rx, "filename": "cursive_slip.png", "file_type": "image"},
+        headers=m34_headers,
+    )
+    assert taki_resp.status_code == 201
+    taki_meds = taki_resp.json()["extracted_medicines"]
+    assert len(taki_meds) == 1
+    assert taki_meds[0]["dosage"] == "350 mg"
+    assert taki_meds[0]["form"] == "Tablet"
+

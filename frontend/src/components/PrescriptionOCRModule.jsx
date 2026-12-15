@@ -51,9 +51,16 @@ export default function PrescriptionOCRModule({ onRefresh, showToast, targetPati
   const [error, setError] = useState('')
   const [showVisionKeyBox, setShowVisionKeyBox] = useState(false)
   const [visionApiKey, setVisionApiKey] = useState(() => {
-    try { return localStorage.getItem('pillsync_vision_key') || '' } catch { return '' }
+    try {
+      const k = localStorage.getItem('pillsync_vision_key') || ''
+      return (k.startsWith('AIza') || k.startsWith('sk-')) ? k : ''
+    } catch { return '' }
   })
   const [visionProvider, setVisionProvider] = useState('gemini')
+  const isValidVisionKey = (k) => {
+    const trimmed = (k || '').trim()
+    return trimmed.startsWith('AIza') || trimmed.startsWith('sk-')
+  }
 
   const loadScanHistory = async () => {
     try {
@@ -148,11 +155,16 @@ export default function PrescriptionOCRModule({ onRefresh, showToast, targetPati
       let clientExtractedText = ''
 
       if (file.type.startsWith('image/')) {
-        if (visionApiKey.trim()) {
+        const hasRealVisionKey = isValidVisionKey(visionApiKey)
+        if (hasRealVisionKey) {
           setOcrEngineUsed(`${visionProvider === 'openai' ? 'OpenAI' : 'Gemini'} Vision AI (Handwriting)`)
           setOcrProgress(55)
         } else {
           setOcrEngineUsed('Tesseract.js Ink OCR + Clinical NLP')
+        }
+
+        // Always run Tesseract as local OCR / backup in case Vision key is missing or fails
+        if (!hasRealVisionKey) {
           const activeEnhanced = enhancedDataUrl || enhancedPreviewUrl
           const sourceForOcr = useHighContrast && activeEnhanced ? activeEnhanced : file
           try {
@@ -176,7 +188,7 @@ export default function PrescriptionOCRModule({ onRefresh, showToast, targetPati
       if (clientExtractedText) {
         formData.append('extracted_text', clientExtractedText)
       }
-      if (visionApiKey.trim()) {
+      if (isValidVisionKey(visionApiKey)) {
         formData.append('vision_api_key', visionApiKey.trim())
         formData.append('vision_provider', visionProvider)
       }
@@ -382,7 +394,16 @@ export default function PrescriptionOCRModule({ onRefresh, showToast, targetPati
           {(previewUrl || enhancedPreviewUrl) && (
             <div className="space-y-2">
               <div className="text-[11px] font-bold text-slate-500 flex items-center justify-between">
-                <span>{useHighContrast && enhancedPreviewUrl ? 'Preprocessed OCR Image (Grayscale + Contrast):' : 'Uploaded Prescription Preview:'}</span>
+                <span>{useHighContrast && enhancedPreviewUrl ? 'Preprocessed OCR Image (Ink Isolation):' : 'Uploaded Prescription Preview:'}</span>
+                {selectedFile && !scanning && (
+                  <button
+                    type="button"
+                    onClick={() => runFileOCR(selectedFile, enhancedPreviewUrl)}
+                    className="text-[11px] font-bold text-purple-600 hover:text-purple-800 underline"
+                  >
+                    ↻ Re-Scan Image
+                  </button>
+                )}
               </div>
               <img
                 src={useHighContrast && enhancedPreviewUrl ? enhancedPreviewUrl : previewUrl}
@@ -404,14 +425,14 @@ export default function PrescriptionOCRModule({ onRefresh, showToast, targetPati
                 onClick={() => setShowVisionKeyBox(!showVisionKeyBox)}
                 className="text-[11px] font-bold text-purple-600 hover:text-purple-800 underline"
               >
-                {visionApiKey ? '✓ Key Saved (Edit)' : showVisionKeyBox ? 'Hide' : '+ Add Vision Key'}
+                {isValidVisionKey(visionApiKey) ? '✓ Vision Key Ready' : showVisionKeyBox ? 'Hide' : '+ Add Gemini / OpenAI Key'}
               </button>
             </div>
 
             {showVisionKeyBox && (
               <div className="p-3 rounded-2xl bg-purple-50/70 border border-purple-200 space-y-2">
                 <p className="text-[10px] text-purple-800 leading-normal">
-                  For messy cursive handwritten slips (e.g. doctor scrawl), paste a Gemini or OpenAI API key to transcribe handwriting directly, or leave blank to use local Tesseract + NLP candidate detection.
+                  For messy cursive doctor handwriting (which offline Tesseract cannot read accurately), paste a <strong>Google Gemini API key</strong> (<code className="bg-white px-1 rounded">AIza...</code>) or <strong>OpenAI key</strong> (<code className="bg-white px-1 rounded">sk-...</code>) below and click <strong>Re-Scan Image</strong>.
                 </p>
                 <div className="flex items-center space-x-2">
                   <select
@@ -423,17 +444,41 @@ export default function PrescriptionOCRModule({ onRefresh, showToast, targetPati
                     <option value="openai">OpenAI Vision</option>
                   </select>
                   <input
-                    type="password"
+                    type="text"
+                    name="pillsync_vision_api_key_input"
+                    autoComplete="off"
+                    data-lpignore="true"
                     value={visionApiKey}
                     onChange={(e) => {
                       const v = e.target.value
                       setVisionApiKey(v)
-                      try { localStorage.setItem('pillsync_vision_key', v) } catch {}
+                      try {
+                        if (isValidVisionKey(v)) localStorage.setItem('pillsync_vision_key', v.trim())
+                        else localStorage.removeItem('pillsync_vision_key')
+                      } catch {}
                     }}
-                    placeholder="Paste AIza... or sk-... API key"
-                    className="flex-1 px-2.5 py-1.5 rounded-xl border border-purple-200 bg-white text-xs"
+                    placeholder="AIzaSy... or sk-..."
+                    style={{ WebkitTextSecurity: 'disc' }}
+                    className="flex-1 px-2.5 py-1.5 rounded-xl border border-purple-200 bg-white text-xs font-mono"
                   />
+                  {visionApiKey && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setVisionApiKey('')
+                        try { localStorage.removeItem('pillsync_vision_key') } catch {}
+                      }}
+                      className="px-2 py-1.5 rounded-xl bg-white border border-purple-200 text-rose-600 text-[10px] font-bold hover:bg-rose-50"
+                    >
+                      Clear
+                    </button>
+                  )}
                 </div>
+                {visionApiKey && !isValidVisionKey(visionApiKey) && (
+                  <p className="text-[10px] text-rose-600 font-semibold">
+                    Notice: Key must start with &quot;AIza&quot; (Gemini) or &quot;sk-&quot; (OpenAI). Ignoring invalid key and using local Tesseract.
+                  </p>
+                )}
               </div>
             )}
           </div>
@@ -502,6 +547,21 @@ export default function PrescriptionOCRModule({ onRefresh, showToast, targetPati
           </div>
         </div>
       </div>
+
+      {/* Backend / Vision AI Warnings */}
+      {scanResult?.warnings?.length > 0 && (
+        <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs space-y-1">
+          <div className="font-bold flex items-center space-x-1.5">
+            <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+            <span>Scanner Notices ({scanResult.warnings.length})</span>
+          </div>
+          <ul className="list-disc pl-5 space-y-0.5 text-[11px]">
+            {scanResult.warnings.map((w, idx) => (
+              <li key={idx}>{w}</li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {/* Low-match guidance banner for blurry/cursive handwritten slips */}
       {scanResult && editableMeds.length === 0 && (
