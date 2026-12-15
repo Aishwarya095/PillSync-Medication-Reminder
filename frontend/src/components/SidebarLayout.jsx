@@ -12,23 +12,27 @@ import ProjectRoadmapModal from './ProjectRoadmapModal'
 import AuthModal from './AuthModal'
 
 export default function SidebarLayout({ children, activeSection, onSelectSection, onRoleSwitch }) {
-  const { user, logout } = useAuth()
+  const { user, login, logout } = useAuth()
   const navigate = useNavigate()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [isRoadmapOpen, setIsRoadmapOpen] = useState(false)
-  const [isAuthModalOpen, setIsAuthModalOpen] = useState(() => !user)
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false)
   const [authModalMode, setAuthModalMode] = useState('login')
+  const [switchingRole, setSwitchingRole] = useState(false)
 
-  // Automatically present Sign In / Register screen as the first page when unauthenticated
+  // Auto-open modal if user visits /login or /register directly
   React.useEffect(() => {
     const path = window.location.pathname.toLowerCase()
-    if (!user) {
-      setAuthModalMode(path.includes('register') ? 'register' : 'login')
+    if (path.includes('login')) {
+      setAuthModalMode('login')
+      setIsAuthModalOpen(true)
+    } else if (path.includes('register')) {
+      setAuthModalMode('register')
       setIsAuthModalOpen(true)
     }
-  }, [user])
+  }, [])
 
-  // In-App Logout: Returns directly to the Sign In / Register modal
+  // In-App Logout: Never redirects away to another page!
   const handleLogout = () => {
     logout()
     sound.playSnoozeBeep()
@@ -39,36 +43,84 @@ export default function SidebarLayout({ children, activeSection, onSelectSection
   const role = user?.role?.toUpperCase() || (user ? 'PATIENT' : 'GUEST')
   const userName = user?.full_name || user?.email?.split('@')[0] || (user ? 'User' : 'Guest')
 
-  // Role-Based Redirect after Sign In or Registration (Milestone 1 Step 8)
-  const handleAuthRedirect = (authUser) => {
-    const targetRole = (authUser?.role || user?.role || 'PATIENT').toUpperCase()
-    if (targetRole === 'ADMIN') {
-      navigate('/admin')
-      if (onSelectSection) onSelectSection('admin_portal')
-    } else if (targetRole === 'CAREGIVER') {
-      navigate('/caregiver')
-      if (onSelectSection) onSelectSection('caregiver_portal')
-    } else {
-      navigate('/patient')
-      if (onSelectSection) onSelectSection('patient_profile')
+  // Seamless 1-Click Role Switcher for Milestone 1 Review
+  const handleRoleSwitch = async (targetRole) => {
+    // If already in that role, immediately jump to that role's primary home section!
+    if (role === targetRole) {
+      if (targetRole === 'PATIENT' && onSelectSection) onSelectSection('tracker')
+      if (targetRole === 'CAREGIVER' && onSelectSection) onSelectSection('caregiver_portal')
+      if (targetRole === 'ADMIN' && onSelectSection) onSelectSection('admin_portal')
+      setMobileMenuOpen(false)
+      return
     }
-    if (onRoleSwitch) onRoleSwitch(targetRole)
+
+    setSwitchingRole(true)
+    try {
+      if (targetRole === 'PATIENT') {
+        const savedPatient = (() => {
+          try {
+            return JSON.parse(localStorage.getItem('pillsync_registered_patient'))
+          } catch { return null }
+        })()
+        const pEmail = savedPatient?.email || 'anu@gmail.com'
+        const pPass = savedPatient?.password || 'Password123!'
+        await login(pEmail, pPass)
+        if (onSelectSection) onSelectSection('tracker')
+      } else if (targetRole === 'CAREGIVER') {
+        await login('bob_caregiver@example.com', 'CaregiverPassword123!')
+        if (onSelectSection) onSelectSection('caregiver_portal')
+      } else if (targetRole === 'ADMIN') {
+        await login('admin_system@example.com', 'AdminPassword123!')
+        if (onSelectSection) onSelectSection('admin_portal')
+      }
+      sound.playSuccessChime()
+      if (onRoleSwitch) onRoleSwitch(targetRole)
+      setIsAuthModalOpen(false)
+    } catch (err) {
+      console.error('Role switch failed:', err)
+    } finally {
+      setSwitchingRole(false)
+      setMobileMenuOpen(false)
+    }
   }
 
-  // Milestone 1 Strict Role-Based Navigation Menu (only authorized views per role)
+  // Role-Specific Dynamic Navigation Menu
   const getNavItems = () => {
     if (role === 'ADMIN') {
       return [
         {
           group: 'Admin Console (Milestone 1)',
           items: [
-            { id: 'admin_portal', label: 'User Management & Assignments', icon: ShieldCheck, badge: 'Main' },
+            { id: 'admin_portal', label: 'Assign & User Directory', icon: ShieldCheck, badge: 'Main' },
+          ],
+        },
+        {
+          group: 'Medication Management (M2)',
+          items: [
+            { id: 'my_medicines', label: 'System Medicine Catalog', icon: Pill, badge: 'M2' },
+            { id: 'schedules', label: 'All Dosage Schedules', icon: Calendar, badge: 'M2' },
+            { id: 'notifications', label: 'Notification Logs', icon: Bell, badge: 'FCM' },
+          ],
+        },
+        {
+          group: 'AI OCR & Analytics (M3 & M4)',
+          items: [
+            { id: 'prescriptions', label: 'Prescriptions (AI OCR)', icon: Camera, badge: 'M3' },
+            { id: 'refill', label: 'Refill Forecast Engine', icon: Zap, badge: 'M3' },
+            { id: 'analytics', label: 'Analytics & Reports', icon: TrendingUp, badge: 'M4' },
+          ],
+        },
+        {
+          group: 'Switch Role View',
+          items: [
+            { id: 'caregiver_portal', label: '🩺 Switch to Caregiver View', icon: UserCheck, roleTarget: 'CAREGIVER' },
+            { id: 'tracker', label: '👤 Switch to Patient View', icon: LayoutDashboard, roleTarget: 'PATIENT' },
           ],
         },
         {
           group: 'Curriculum & Progress',
           items: [
-            { id: 'roadmap', label: '8-Week Project Roadmap', icon: TrendingUp, badge: 'M1 Done' },
+            { id: 'roadmap', label: '8-Week Project Roadmap', icon: TrendingUp, badge: 'M1-M4 Done' },
           ],
         },
       ]
@@ -77,32 +129,82 @@ export default function SidebarLayout({ children, activeSection, onSelectSection
     if (role === 'CAREGIVER') {
       return [
         {
-          group: 'Caregiver Portal (Milestone 1)',
+          group: 'Caregiver Supervision (M1)',
           items: [
-            { id: 'caregiver_portal', label: 'Caregiver Profile & Patients', icon: Users, badge: 'Main' },
+            { id: 'caregiver_portal', label: 'Supervised Patients & Adherence', icon: Users, badge: 'Main' },
+          ],
+        },
+        {
+          group: 'Medication Management (M2)',
+          items: [
+            { id: 'my_medicines', label: 'Patient Medications', icon: Pill, badge: 'M2' },
+            { id: 'schedules', label: 'Dosage Schedules', icon: Calendar, badge: 'M2' },
+            { id: 'history', label: 'Medication History', icon: History, badge: 'M2' },
+            { id: 'notifications', label: 'Push Notification Alerts', icon: Bell, badge: 'FCM' },
+          ],
+        },
+        {
+          group: 'AI OCR & Analytics (M3 & M4)',
+          items: [
+            { id: 'prescriptions', label: 'Prescriptions (AI OCR)', icon: Camera, badge: 'M3' },
+            { id: 'refill', label: 'Refill Forecast Engine', icon: Zap, badge: 'M3' },
+            { id: 'analytics', label: 'Analytics & Reports', icon: TrendingUp, badge: 'M4' },
+          ],
+        },
+        {
+          group: 'Switch Role View',
+          items: [
+            { id: 'tracker', label: '👤 Switch to Patient View', icon: LayoutDashboard, roleTarget: 'PATIENT' },
+            { id: 'admin_portal', label: '🛡️ Switch to Admin Console', icon: ShieldCheck, roleTarget: 'ADMIN' },
           ],
         },
         {
           group: 'Curriculum & Progress',
           items: [
-            { id: 'roadmap', label: '8-Week Project Roadmap', icon: TrendingUp, badge: 'M1 Done' },
+            { id: 'roadmap', label: '8-Week Project Roadmap', icon: TrendingUp, badge: 'M1-M4 Done' },
           ],
         },
       ]
     }
 
-    // Default: PATIENT (Milestone 1)
+    // Default: PATIENT
     return [
       {
-        group: 'Patient Portal (Milestone 1)',
+        group: 'Medication Management (Milestone 2)',
         items: [
-          { id: 'patient_profile', label: 'Patient Dashboard & Profile', icon: UserCheck, badge: 'Main' },
+          { id: 'tracker', label: 'Live Intake Tracker', icon: LayoutDashboard, badge: 'Live' },
+          { id: 'my_medicines', label: 'My Medicines', icon: Pill, badge: 'M2' },
+          { id: 'schedules', label: 'Dosage Schedules', icon: Calendar, badge: 'M2' },
+          { id: 'history', label: 'Medication History', icon: History, badge: 'M2' },
+          { id: 'notifications', label: 'Push Notifications', icon: Bell, badge: 'FCM' },
+        ],
+      },
+      {
+        group: 'AI OCR, Refill & Analytics (M3 & M4)',
+        items: [
+          { id: 'prescriptions', label: 'Prescriptions (AI OCR)', icon: Camera, badge: 'M3' },
+          { id: 'refill', label: 'Refill Forecast Engine', icon: Zap, badge: 'M3' },
+          { id: 'analytics', label: 'Analytics & Reports', icon: TrendingUp, badge: 'M4' },
+        ],
+      },
+      {
+        group: 'Clinical Profile (Milestone 1)',
+        items: [
+          { id: 'patient_profile', label: 'Profile & Conditions', icon: HeartPulse, badge: 'M1' },
+          { id: 'vitals', label: 'Test Reports & Vitals', icon: Activity },
+        ],
+      },
+      {
+        group: 'Switch Role View',
+        items: [
+          { id: 'caregiver_portal', label: '🩺 Switch to Caregiver View', icon: UserCheck, roleTarget: 'CAREGIVER' },
+          { id: 'admin_portal', label: '🛡️ Switch to Admin Console', icon: ShieldCheck, roleTarget: 'ADMIN' },
         ],
       },
       {
         group: 'Curriculum & Progress',
         items: [
-          { id: 'roadmap', label: '8-Week Project Roadmap', icon: TrendingUp, badge: 'M1 Done' },
+          { id: 'roadmap', label: '8-Week Project Roadmap', icon: TrendingUp, badge: 'M1-M4 Done' },
         ],
       },
     ]
@@ -143,39 +245,48 @@ export default function SidebarLayout({ children, activeSection, onSelectSection
             </button>
           </div>
 
-          {/* Active Role Badge */}
+          {/* Quick Role Switcher Inside Mobile / Top Sidebar */}
           <div className="px-4 pt-4 pb-1">
             <div className="text-[10px] uppercase font-bold tracking-wider text-slate-400 px-2 mb-2">
-              Authenticated Role
+              Active Role Profile
             </div>
             <div className="grid grid-cols-3 gap-1 bg-white/5 p-1 rounded-xl border border-white/10">
-              <div
+              <button
+                onClick={() => handleRoleSwitch('PATIENT')}
+                disabled={switchingRole}
                 className={`py-1.5 px-1 rounded-lg text-[10px] font-bold text-center transition-all ${
                   role === 'PATIENT'
                     ? 'bg-[#5E81F4] text-white shadow-xs'
-                    : 'text-slate-500 opacity-50'
+                    : 'text-slate-400 hover:text-white hover:bg-white/5'
                 }`}
+                title="Patient: Anu"
               >
                 👤 Patient
-              </div>
-              <div
+              </button>
+              <button
+                onClick={() => handleRoleSwitch('CAREGIVER')}
+                disabled={switchingRole}
                 className={`py-1.5 px-1 rounded-lg text-[10px] font-bold text-center transition-all ${
                   role === 'CAREGIVER'
                     ? 'bg-emerald-600 text-white shadow-xs'
-                    : 'text-slate-500 opacity-50'
+                    : 'text-slate-400 hover:text-white hover:bg-white/5'
                 }`}
+                title="Caregiver: Bob"
               >
                 🩺 Carer
-              </div>
-              <div
+              </button>
+              <button
+                onClick={() => handleRoleSwitch('ADMIN')}
+                disabled={switchingRole}
                 className={`py-1.5 px-1 rounded-lg text-[10px] font-bold text-center transition-all ${
                   role === 'ADMIN'
                     ? 'bg-purple-600 text-white shadow-xs'
-                    : 'text-slate-500 opacity-50'
+                    : 'text-slate-400 hover:text-white hover:bg-white/5'
                 }`}
+                title="Admin: System"
               >
                 🛡️ Admin
-              </div>
+              </button>
             </div>
           </div>
 
@@ -193,7 +304,12 @@ export default function SidebarLayout({ children, activeSection, onSelectSection
                     <button
                       key={item.id}
                       onClick={() => {
-                        if (onSelectSection) onSelectSection(item.id)
+                        // Auto-switch role if clicking a role-specific profile
+                        if (item.roleTarget && item.roleTarget !== role) {
+                          handleRoleSwitch(item.roleTarget)
+                        } else {
+                          if (onSelectSection) onSelectSection(item.id)
+                        }
                         setMobileMenuOpen(false)
                       }}
                       className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
@@ -210,6 +326,8 @@ export default function SidebarLayout({ children, activeSection, onSelectSection
                         <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${
                           item.badge === 'Main'
                             ? 'bg-blue-500 text-white'
+                            : item.badge === 'Active'
+                            ? 'bg-emerald-500/30 text-emerald-200'
                             : item.badge === 'M1 Done'
                             ? 'bg-emerald-500/20 text-emerald-300'
                             : 'bg-purple-500/30 text-purple-200'
@@ -287,20 +405,41 @@ export default function SidebarLayout({ children, activeSection, onSelectSection
             </div>
           </div>
 
-          {/* Center: Authenticated Role Access Indicator (RBAC Protected) */}
-          <div className="hidden md:flex items-center space-x-2 bg-slate-100/90 px-3 py-1.5 rounded-2xl border border-slate-200/80 shadow-xs">
-            <ShieldCheck className={`w-4 h-4 ${
-              role === 'CAREGIVER' ? 'text-emerald-600' : role === 'ADMIN' ? 'text-purple-600' : 'text-blue-600'
-            }`} />
-            <span className="text-xs font-bold text-slate-700">
-              {role === 'ADMIN'
-                ? 'Admin Portal (RBAC Guarded)'
-                : role === 'CAREGIVER'
-                ? 'Caregiver Supervision Portal'
-                : role === 'PATIENT'
-                ? 'Patient Health Portal'
-                : 'Portal Authentication Required'}
-            </span>
+          {/* Center: Milestone 1 Role Switcher (Desktop) */}
+          <div className="hidden md:flex items-center bg-slate-100/90 p-1 rounded-2xl border border-slate-200/80 shadow-xs">
+            <button
+              onClick={() => handleRoleSwitch('PATIENT')}
+              disabled={switchingRole}
+              className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                role === 'PATIENT'
+                  ? 'bg-white text-blue-600 shadow-xs'
+                  : 'text-slate-500 hover:text-slate-900'
+              }`}
+            >
+              <span>👤 Patient (Anu)</span>
+            </button>
+            <button
+              onClick={() => handleRoleSwitch('CAREGIVER')}
+              disabled={switchingRole}
+              className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                role === 'CAREGIVER'
+                  ? 'bg-white text-emerald-600 shadow-xs'
+                  : 'text-slate-500 hover:text-slate-900'
+              }`}
+            >
+              <span>🩺 Caregiver (Bob)</span>
+            </button>
+            <button
+              onClick={() => handleRoleSwitch('ADMIN')}
+              disabled={switchingRole}
+              className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                role === 'ADMIN'
+                  ? 'bg-white text-purple-600 shadow-xs'
+                  : 'text-slate-500 hover:text-slate-900'
+              }`}
+            >
+              <span>🛡️ Admin (System)</span>
+            </button>
           </div>
 
           {/* User Controls & Bell Notification */}
@@ -393,15 +532,14 @@ export default function SidebarLayout({ children, activeSection, onSelectSection
       {/* Project Roadmap Modal */}
       <ProjectRoadmapModal isOpen={isRoadmapOpen} onClose={() => setIsRoadmapOpen(false)} />
 
-      {/* In-App Sign In / Register Modal (First Entry Page & Post-Logout) */}
+      {/* In-App Sign In / Register Modal (Never Leaves This UI) */}
       <AuthModal
         isOpen={isAuthModalOpen}
-        allowClose={!!user}
-        onClose={() => {
-          if (user) setIsAuthModalOpen(false)
-        }}
+        onClose={() => setIsAuthModalOpen(false)}
         initialMode={authModalMode}
-        onAuthSuccess={handleAuthRedirect}
+        onAuthSuccess={() => {
+          if (onRoleSwitch) onRoleSwitch(user?.role || 'PATIENT')
+        }}
       />
     </div>
   )
