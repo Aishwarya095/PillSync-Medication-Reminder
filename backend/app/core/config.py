@@ -10,6 +10,10 @@ class Settings(BaseSettings):
     
     # Database: Default to SQLite for seamless local dev; supports PostgreSQL via DATABASE_URL
     DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite:///./pillsync.db")
+
+    # Optional AI Vision Keys for Cursive Handwriting Prescription OCR
+    GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
+    OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
     
     # Security
     SECRET_KEY: str = os.getenv("SECRET_KEY", "super-secret-key-change-in-production-pillsync-2026")

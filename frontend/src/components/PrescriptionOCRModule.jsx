@@ -49,6 +49,11 @@ export default function PrescriptionOCRModule({ onRefresh, showToast, targetPati
   const [importing, setImporting] = useState(false)
   const [scanHistory, setScanHistory] = useState([])
   const [error, setError] = useState('')
+  const [showVisionKeyBox, setShowVisionKeyBox] = useState(false)
+  const [visionApiKey, setVisionApiKey] = useState(() => {
+    try { return localStorage.getItem('pillsync_vision_key') || '' } catch { return '' }
+  })
+  const [visionProvider, setVisionProvider] = useState('gemini')
 
   const loadScanHistory = async () => {
     try {
@@ -64,14 +69,14 @@ export default function PrescriptionOCRModule({ onRefresh, showToast, targetPati
     loadScanHistory()
   }, [targetPatientId])
 
-  // Preprocess image with 2.5x upscaling + grayscale + high contrast on HTML5 Canvas for clearer OCR
+  // Preprocess image with 3x upscaling + grayscale + adaptive ink contrast boost for handwritten prescriptions
   const preprocessImageToCanvas = (file) => {
     return new Promise((resolve) => {
       const reader = new FileReader()
       reader.onload = (ev) => {
         const img = new Image()
         img.onload = () => {
-          const scale = img.width < 1200 ? Math.min(3, Math.ceil(1400 / Math.max(1, img.width))) : 1
+          const scale = img.width < 1400 ? Math.min(3, Math.ceil(1600 / Math.max(1, img.width))) : 1
           const canvas = document.createElement('canvas')
           const ctx = canvas.getContext('2d')
           canvas.width = img.width * scale
@@ -81,15 +86,23 @@ export default function PrescriptionOCRModule({ onRefresh, showToast, targetPati
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
           const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height)
           const data = imageData.data
-          // Grayscale + contrast boost
-          const contrast = 1.45
-          const factor = (259 * (contrast * 100 + 255)) / (255 * (259 - contrast * 100))
+
+          // Compute image luminance mean to adaptively isolate dark pen ink from paper/ruling noise
+          let sumLum = 0
+          const count = data.length / 4
           for (let i = 0; i < data.length; i += 4) {
-            const avg = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]
-            const adj = Math.min(255, Math.max(0, factor * (avg - 128) + 128))
-            data[i] = adj
-            data[i + 1] = adj
-            data[i + 2] = adj
+            sumLum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]
+          }
+          const meanLum = sumLum / Math.max(1, count)
+          const threshold = Math.max(95, Math.min(195, meanLum - 22))
+
+          for (let i = 0; i < data.length; i += 4) {
+            const lum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]
+            // Soft adaptive ink isolation: darken pen strokes, lighten ruled/paper background
+            const val = lum < threshold ? Math.max(0, lum * 0.45) : Math.min(255, lum + 55)
+            data[i] = val
+            data[i + 1] = val
+            data[i + 2] = val
           }
           ctx.putImageData(imageData, 0, 0)
           resolve(canvas.toDataURL('image/png'))
@@ -135,20 +148,25 @@ export default function PrescriptionOCRModule({ onRefresh, showToast, targetPati
       let clientExtractedText = ''
 
       if (file.type.startsWith('image/')) {
-        setOcrEngineUsed('Tesseract.js OCR + Clinical NLP')
-        const activeEnhanced = enhancedDataUrl || enhancedPreviewUrl
-        const sourceForOcr = useHighContrast && activeEnhanced ? activeEnhanced : file
-        try {
-          const result = await Tesseract.recognize(sourceForOcr, 'eng', {
-            logger: (m) => {
-              if (m.status === 'recognizing text' && typeof m.progress === 'number') {
-                setOcrProgress(Math.round(m.progress * 85) + 10)
-              }
-            },
-          })
-          clientExtractedText = result?.data?.text?.trim() || ''
-        } catch (tessErr) {
-          console.warn('Tesseract.js fallback notice:', tessErr)
+        if (visionApiKey.trim()) {
+          setOcrEngineUsed(`${visionProvider === 'openai' ? 'OpenAI' : 'Gemini'} Vision AI (Handwriting)`)
+          setOcrProgress(55)
+        } else {
+          setOcrEngineUsed('Tesseract.js Ink OCR + Clinical NLP')
+          const activeEnhanced = enhancedDataUrl || enhancedPreviewUrl
+          const sourceForOcr = useHighContrast && activeEnhanced ? activeEnhanced : file
+          try {
+            const result = await Tesseract.recognize(sourceForOcr, 'eng', {
+              logger: (m) => {
+                if (m.status === 'recognizing text' && typeof m.progress === 'number') {
+                  setOcrProgress(Math.round(m.progress * 85) + 10)
+                }
+              },
+            })
+            clientExtractedText = result?.data?.text?.trim() || ''
+          } catch (tessErr) {
+            console.warn('Tesseract.js fallback notice:', tessErr)
+          }
         }
       }
 
@@ -157,6 +175,10 @@ export default function PrescriptionOCRModule({ onRefresh, showToast, targetPati
       formData.append('file', file)
       if (clientExtractedText) {
         formData.append('extracted_text', clientExtractedText)
+      }
+      if (visionApiKey.trim()) {
+        formData.append('vision_api_key', visionApiKey.trim())
+        formData.append('vision_provider', visionProvider)
       }
 
       const q = targetPatientId ? `?patient_id=${targetPatientId}` : ''
@@ -370,6 +392,52 @@ export default function PrescriptionOCRModule({ onRefresh, showToast, targetPati
             </div>
           )}
 
+          {/* Optional Multimodal Vision AI Key for Cursive Doctor Handwriting */}
+          <div className="pt-2 border-t border-slate-100 space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold text-slate-600 flex items-center space-x-1">
+                <Wand2 className="w-3.5 h-3.5 text-purple-600" />
+                <span>Handwriting AI Vision (Gemini / OpenAI)</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowVisionKeyBox(!showVisionKeyBox)}
+                className="text-[11px] font-bold text-purple-600 hover:text-purple-800 underline"
+              >
+                {visionApiKey ? '✓ Key Saved (Edit)' : showVisionKeyBox ? 'Hide' : '+ Add Vision Key'}
+              </button>
+            </div>
+
+            {showVisionKeyBox && (
+              <div className="p-3 rounded-2xl bg-purple-50/70 border border-purple-200 space-y-2">
+                <p className="text-[10px] text-purple-800 leading-normal">
+                  For messy cursive handwritten slips (e.g. doctor scrawl), paste a Gemini or OpenAI API key to transcribe handwriting directly, or leave blank to use local Tesseract + NLP candidate detection.
+                </p>
+                <div className="flex items-center space-x-2">
+                  <select
+                    value={visionProvider}
+                    onChange={(e) => setVisionProvider(e.target.value)}
+                    className="px-2 py-1.5 rounded-xl border border-purple-200 bg-white text-[11px] font-bold text-slate-700"
+                  >
+                    <option value="gemini">Gemini Vision</option>
+                    <option value="openai">OpenAI Vision</option>
+                  </select>
+                  <input
+                    type="password"
+                    value={visionApiKey}
+                    onChange={(e) => {
+                      const v = e.target.value
+                      setVisionApiKey(v)
+                      try { localStorage.setItem('pillsync_vision_key', v) } catch {}
+                    }}
+                    placeholder="Paste AIza... or sk-... API key"
+                    className="flex-1 px-2.5 py-1.5 rounded-xl border border-purple-200 bg-white text-xs"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+
           {/* Quick-Test Clinical Prescription Samples */}
           <div className="pt-3 border-t border-slate-100 space-y-2">
             <div className="text-[11px] font-bold text-slate-500 flex items-center space-x-1">
@@ -523,8 +591,14 @@ export default function PrescriptionOCRModule({ onRefresh, showToast, targetPati
                         💊 {med.name}
                       </span>
                     </label>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                      {Math.round((med.confidence || 0.9) * 100)}% Match
+                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                      (med.confidence || 0.9) < 0.78
+                        ? 'bg-amber-100 text-amber-800 border border-amber-300'
+                        : 'bg-emerald-100 text-emerald-800'
+                    }`}>
+                      {(med.confidence || 0.9) < 0.78
+                        ? `Cursive Candidate (${Math.round((med.confidence || 0.7) * 100)}%) — Verify Name`
+                        : `${Math.round((med.confidence || 0.9) * 100)}% Match`}
                     </span>
                   </div>
 

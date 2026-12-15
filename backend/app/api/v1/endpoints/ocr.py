@@ -18,7 +18,12 @@ from backend.app.schemas.ocr_refill import (
     PrescriptionScanSummary,
     ExtractedMedicineItem,
 )
-from backend.app.services.ocr_parser import parse_prescription_text, extract_text_from_pdf_bytes
+from backend.app.core.config import settings
+from backend.app.services.ocr_parser import (
+    parse_prescription_text,
+    extract_text_from_pdf_bytes,
+    extract_prescription_with_vision_ai,
+)
 
 router = APIRouter()
 
@@ -69,38 +74,65 @@ def parse_prescription_ocr_text(
 async def upload_and_extract_prescription(
     file: UploadFile = File(...),
     extracted_text: Optional[str] = Form(None, description="Optional client-side OCR text (from Tesseract.js)"),
+    vision_api_key: Optional[str] = Form(None, description="Optional Gemini or OpenAI API key for cursive handwriting Vision OCR"),
+    vision_provider: Optional[str] = Form("gemini", description="Vision AI provider: gemini or openai"),
     patient_id: Optional[int] = Query(None, description="Optional target patient ID for caregivers/admins"),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     """
-    Milestone 3: Upload a prescription file (.pdf, .txt, or image .png/.jpg) and extract medicines.
-    - PDF files are parsed via PyPDF.
-    - Text files are decoded directly.
-    - Images utilize client-side Tesseract.js text passed in `extracted_text` (or metadata fallback).
+    Milestone 3: Upload a prescription file (.pdf, .txt, or image .png/.jpg/.webp) and extract medicines.
+    - For handwritten/cursive images, uses Multimodal Vision AI (Gemini/OpenAI) if key is configured or supplied,
+      and falls back seamlessly to enhanced Tesseract.js + Clinical NLP candidate parsing.
+    - PDF files are parsed via PyPDF; Text files are decoded directly.
     """
     target_user_id = _verify_target_patient_access(patient_id, current_user, db)
     content = await file.read()
     filename = file.filename or "uploaded_prescription"
     lower_name = filename.lower()
+    warnings: List[str] = []
 
     if lower_name.endswith(".pdf"):
         file_type = "pdf"
         raw_text = extracted_text.strip() if extracted_text and extracted_text.strip() else extract_text_from_pdf_bytes(content)
         engine_used = "PyPDF + Clinical NLP"
+        extracted, confidence, warnings = parse_prescription_text(raw_text or filename)
     elif lower_name.endswith(".txt") or (file.content_type and "text" in file.content_type):
         file_type = "text"
         raw_text = content.decode("utf-8", errors="ignore").strip()
         engine_used = "Text Reader + Clinical NLP"
+        extracted, confidence, warnings = parse_prescription_text(raw_text or filename)
     else:
         file_type = "image"
-        raw_text = (extracted_text or "").strip()
-        engine_used = "Tesseract.js Vision + Clinical NLP"
+        provider_choice = (vision_provider or "gemini").lower().strip()
+        active_key = (vision_api_key or "").strip() or (
+            settings.OPENAI_API_KEY if provider_choice == "openai" else settings.GEMINI_API_KEY
+        ) or settings.GEMINI_API_KEY or settings.OPENAI_API_KEY
 
-    if not raw_text:
-        raw_text = f"Uploaded file: {filename} (no readable text detected automatically)"
+        if vision_api_key and vision_api_key.strip().startswith("sk-"):
+            provider_choice = "openai"
 
-    extracted, confidence, warnings = parse_prescription_text(raw_text)
+        vision_success = False
+        if active_key:
+            try:
+                mime = file.content_type or "image/jpeg"
+                raw_text, extracted, confidence, engine_used = await extract_prescription_with_vision_ai(
+                    image_bytes=content,
+                    mime_type=mime,
+                    api_key=active_key,
+                    provider=provider_choice,
+                )
+                vision_success = True
+            except Exception as exc:
+                warnings.append(f"Vision AI fallback triggered ({str(exc)[:80]}); used local Tesseract + NLP.")
+
+        if not vision_success:
+            raw_text = (extracted_text or "").strip()
+            if not raw_text:
+                raw_text = f"Uploaded file: {filename} (no readable text detected automatically)"
+            engine_used = "Tesseract.js Handwriting + Clinical NLP"
+            extracted, confidence, parse_warnings = parse_prescription_text(raw_text)
+            warnings.extend(parse_warnings)
 
     scan = PrescriptionScan(
         user_id=target_user_id,

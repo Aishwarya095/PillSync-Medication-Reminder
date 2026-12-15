@@ -218,3 +218,27 @@ def test_06_platform_analytics_rbac(client: TestClient, m34_headers: dict, m34_a
     assert pdata["total_users"] >= 2
     assert pdata["total_ocr_scans"] >= 2
     assert pdata["total_notifications_sent"] >= 1
+
+
+def test_07_ocr_noisy_handwritten_candidates(client: TestClient, m34_headers: dict):
+    """Milestone 3: Ensure cursive/noisy handwritten Rx lines extract editable candidates without matching clinic headers."""
+    noisy_rx = """Dr. PUSHPAM SURESH MBBS
+SUBAM MEDICALS
+fab ' Deb - os i . f A
+ab: fesipdoc i. 5
+ab 7 Coy ||
+ANNUR BRANCH"""
+
+    resp = client.post(
+        "/api/v1/ocr/parse",
+        json={"raw_text": noisy_rx, "filename": "med1.webp", "file_type": "image"},
+        headers=m34_headers,
+    )
+    assert resp.status_code == 201
+    meds = resp.json()["extracted_medicines"]
+    # Should extract the 3 Rx lines (not Dr./SUBAM MEDICALS/ANNUR BRANCH headers)
+    assert len(meds) == 3
+    coy_med = next(m for m in meds if m["name"] == "Coy")
+    assert coy_med["frequency"] == "Twice daily"
+    assert coy_med["schedule_times"] == ["08:00", "20:00"]
+
