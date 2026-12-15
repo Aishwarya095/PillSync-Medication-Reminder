@@ -2,12 +2,12 @@ import React, { useState, useEffect } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { sound } from '../utils/sound'
 import { 
-  X, Check, AlertCircle, Lock, Mail, User, Shield, 
+  X, Check, AlertCircle, Lock, Mail, User, Shield, Phone, HeartPulse,
   ArrowRight, Sparkles, CheckCircle2, UserCheck, ShieldCheck, RotateCcw,
   Eye, EyeOff
 } from 'lucide-react'
 
-export default function AuthModal({ isOpen, onClose, initialMode = 'login', onAuthSuccess }) {
+export default function AuthModal({ isOpen, onClose, initialMode = 'login', onAuthSuccess, allowClose = true }) {
   const { login, register } = useAuth()
   const [mode, setMode] = useState(initialMode) // 'login' | 'register'
   const [loading, setLoading] = useState(false)
@@ -20,6 +20,8 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login', onAu
   const [password, setPassword] = useState('')
   const [fullName, setFullName] = useState('')
   const [role, setRole] = useState('PATIENT')
+  const [contactNumber, setContactNumber] = useState('')
+  const [initialCondition, setInitialCondition] = useState('')
 
   // Registered Patient state from localStorage
   const [savedPatient, setSavedPatient] = useState(null)
@@ -42,6 +44,8 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login', onAu
     setEmail('')
     setPassword('')
     setFullName('')
+    setContactNumber('')
+    setInitialCondition('')
     setError('')
     setAuthStatusText('')
   }
@@ -53,14 +57,17 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login', onAu
     setLoading(true)
 
     try {
+      let authUser = null
       if (mode === 'login') {
-        await login(email, password)
+        authUser = await login(email, password)
       } else {
-        await register({
+        authUser = await register({
           email,
           password,
           full_name: fullName,
           role,
+          contact_number: contactNumber || undefined,
+          initial_condition: role === 'PATIENT' && initialCondition ? initialCondition : undefined,
         })
         // Always store registered patient's email and password in localStorage
         if (role === 'PATIENT') {
@@ -75,7 +82,7 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login', onAu
         }
       }
       sound.playSuccessChime()
-      if (onAuthSuccess) onAuthSuccess()
+      if (onAuthSuccess) onAuthSuccess(authUser)
       onClose()
     } catch (err) {
       console.error('Auth error:', err)
@@ -105,9 +112,9 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login', onAu
     // 2. Allow user/evaluator to visually see the Gmail and Password populated before completing login
     setTimeout(async () => {
       try {
-        await login(demoEmail, demoPassword)
+        const authUser = await login(demoEmail, demoPassword)
         sound.playSuccessChime()
-        if (onAuthSuccess) onAuthSuccess()
+        if (onAuthSuccess) onAuthSuccess(authUser)
         onClose()
       } catch (err) {
         console.error('Demo login error:', err)
@@ -128,12 +135,14 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login', onAu
       <div className="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-100 overflow-hidden space-y-0 animate-in fade-in zoom-in-95 duration-200">
         {/* Dark Top Header matching #0B1437 sidebar */}
         <div className="bg-[#0B1437] text-white p-6 relative border-b border-white/10">
-          <button
-            onClick={onClose}
-            className="absolute top-5 right-5 text-slate-400 hover:text-white p-1 rounded-xl hover:bg-white/10 transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          {allowClose && (
+            <button
+              onClick={onClose}
+              className="absolute top-5 right-5 text-slate-400 hover:text-white p-1 rounded-xl hover:bg-white/10 transition-colors"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          )}
 
           <div className="flex items-center space-x-2.5 mb-2">
             <div className="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-xl">
@@ -280,18 +289,54 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login', onAu
             </div>
 
             {mode === 'register' && (
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Account Role *</label>
-                <select
-                  value={role}
-                  onChange={(e) => setRole(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50 focus:bg-white focus:border-blue-500 focus:outline-none font-semibold text-slate-800"
-                >
-                  <option value="PATIENT">👤 Patient (Personal Medication & Vitals)</option>
-                  <option value="CAREGIVER">🩺 Caregiver (Supervise Assigned Patients)</option>
-                  <option value="ADMIN">🛡️ Admin (Platform Management & RBAC)</option>
-                </select>
-              </div>
+              <>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Account Role *</label>
+                  <select
+                    value={role}
+                    onChange={(e) => setRole(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50 focus:bg-white focus:border-blue-500 focus:outline-none font-semibold text-slate-800"
+                  >
+                    <option value="PATIENT">👤 Patient (Personal Health Profile & Conditions)</option>
+                    <option value="CAREGIVER">🩺 Caregiver (Supervise Assigned Patients)</option>
+                    <option value="ADMIN">🛡️ Admin (User Management & Assignments)</option>
+                  </select>
+                </div>
+
+                <div className={`grid gap-2.5 ${role === 'PATIENT' ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                  {(role === 'PATIENT' || role === 'CAREGIVER') && (
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">Contact Number</label>
+                      <div className="relative">
+                        <Phone className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                        <input
+                          type="text"
+                          placeholder="+91 98765 43210"
+                          value={contactNumber}
+                          onChange={(e) => setContactNumber(e.target.value)}
+                          className="w-full pl-9 pr-2.5 py-2 rounded-xl border border-slate-200 text-xs focus:border-blue-500 focus:outline-none"
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {role === 'PATIENT' && (
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">Health Condition</label>
+                      <div className="relative">
+                        <HeartPulse className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                        <input
+                          type="text"
+                          placeholder="e.g. Diabetes"
+                          value={initialCondition}
+                          onChange={(e) => setInitialCondition(e.target.value)}
+                          className="w-full pl-9 pr-2.5 py-2 rounded-xl border border-slate-200 text-xs focus:border-blue-500 focus:outline-none"
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </>
             )}
 
             {authStatusText && (

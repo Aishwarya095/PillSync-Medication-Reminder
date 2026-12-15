@@ -76,32 +76,28 @@ export default function PatientDashboard() {
   const { user, login } = useAuth()
   const role = user?.role?.toUpperCase() || 'PATIENT'
 
-  // Active section automatically defaults to that role's primary view or URL route
+  // Active section strictly opens the respected page for the logged-in role (Milestone 1)
   const [activeSection, setActiveSection] = useState(() => {
-    const path = window.location.pathname.toLowerCase()
-    if (path.includes('admin')) return 'admin_portal'
-    if (path.includes('caregiver')) return 'caregiver_portal'
     const savedRole = user?.role?.toUpperCase()
     if (savedRole === 'ADMIN') return 'admin_portal'
     if (savedRole === 'CAREGIVER') return 'caregiver_portal'
-    return 'tracker'
+    return 'patient_profile'
   })
 
-  // Synchronize active section whenever role or route changes
+  // Synchronize active section whenever logged-in user or role changes
   useEffect(() => {
-    const path = window.location.pathname.toLowerCase()
-    if (path.includes('admin')) {
-      setActiveSection('admin_portal')
-    } else if (path.includes('caregiver')) {
-      setActiveSection('caregiver_portal')
-    } else if (role === 'ADMIN') {
+    if (!user) {
+      setActiveSection('patient_profile')
+      return
+    }
+    if (role === 'ADMIN') {
       setActiveSection('admin_portal')
     } else if (role === 'CAREGIVER') {
       setActiveSection('caregiver_portal')
-    } else if (role === 'PATIENT') {
-      setActiveSection('tracker')
+    } else {
+      setActiveSection('patient_profile')
     }
-  }, [role])
+  }, [role, user])
 
   // Toast feedback
   const [toastMsg, setToastMsg] = useState('')
@@ -346,10 +342,16 @@ export default function PatientDashboard() {
       return
     }
     if (role === 'PATIENT') {
+      setCaregiverProfile(null)
+      setAdminUsers([])
       loadPatientData()
     } else if (role === 'CAREGIVER') {
+      setPatientProfile(null)
+      setAdminUsers([])
       loadCaregiverData()
     } else if (role === 'ADMIN') {
+      setPatientProfile(null)
+      setCaregiverProfile(null)
       loadAdminData()
     }
   }, [role, user])
@@ -554,14 +556,20 @@ export default function PatientDashboard() {
   }
 
   // Display Name Helper
-  const displayName = patientProfile?.full_name || caregiverProfile?.full_name || user?.full_name || (user ? 'Suvashini' : 'Guest User')
+  const displayName = !user
+    ? 'PillSync Healthcare Portal'
+    : role === 'PATIENT'
+    ? (patientProfile?.full_name || user?.full_name || 'Patient')
+    : role === 'CAREGIVER'
+    ? (caregiverProfile?.full_name || user?.full_name || 'Caregiver')
+    : (user?.full_name || 'System Administrator')
 
   return (
     <SidebarLayout 
       activeSection={activeSection} 
       onSelectSection={setActiveSection}
       onRoleSwitch={(newRole) => {
-        showToast(`Switched active profile to ${newRole}!`)
+        showToast(`Signed in to ${newRole} Portal!`)
       }}
     >
       {/* Toast Notification */}
@@ -605,48 +613,23 @@ export default function PatientDashboard() {
         </div>
 
         <div className="flex items-center space-x-3 flex-wrap gap-2">
-          {/* Quick Sound Test */}
-          <button
-            onClick={() => {
-              sound.playReminderAlarm()
-              showToast('🔔 Chime sound alert tested successfully!')
-            }}
-            className="flex items-center space-x-1.5 px-3.5 py-2 rounded-2xl bg-white border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50 shadow-xs transition-colors"
-          >
-            <Volume2 className="w-4 h-4 text-blue-600" />
-            <span>Test Sound</span>
-          </button>
-
-          {/* Milestone 2: Test Interactive Reminder Popup */}
-          {role === 'PATIENT' && (
-            <button
-              onClick={triggerTestReminder}
-              className="flex items-center space-x-1.5 px-3.5 py-2 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-md shadow-amber-500/20 transition-all hover:scale-105 active:scale-95"
-              title="Test the 3-Action Medicine Reminder Popup (Taken, Missed, Snooze)"
-            >
-              <Bell className="w-4 h-4 animate-bounce" />
-              <span>🔔 Test Reminder Alert</span>
-            </button>
-          )}
-
-          {activeSection === 'tracker' && role === 'PATIENT' && (
-            <button
-              onClick={() => setIsAddModalOpen(true)}
-              className="flex items-center space-x-1.5 px-4 py-2 rounded-2xl bg-[#5E81F4] hover:bg-blue-600 text-white text-xs font-bold shadow-md shadow-blue-500/25 transition-all"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Add Medication</span>
-            </button>
-          )}
-
           {activeSection === 'patient_profile' && role === 'PATIENT' && (
-            <button
-              onClick={() => setIsAddingCondition(true)}
-              className="flex items-center space-x-1.5 px-4 py-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-500/25 transition-all"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Add Health Condition</span>
-            </button>
+            <>
+              <button
+                onClick={() => setIsEditingProfile(true)}
+                className="flex items-center space-x-1.5 px-4 py-2 rounded-2xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold shadow-xs transition-all"
+              >
+                <Edit3 className="w-3.5 h-3.5 text-blue-600" />
+                <span>Edit Personal Info</span>
+              </button>
+              <button
+                onClick={() => setIsAddingCondition(true)}
+                className="flex items-center space-x-1.5 px-4 py-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-500/25 transition-all"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Add Health Condition</span>
+              </button>
+            </>
           )}
 
           {activeSection === 'caregiver_portal' && role === 'CAREGIVER' && (
@@ -656,6 +639,16 @@ export default function PatientDashboard() {
             >
               <Edit3 className="w-4 h-4" />
               <span>Edit Credentials</span>
+            </button>
+          )}
+
+          {activeSection === 'admin_portal' && role === 'ADMIN' && (
+            <button
+              onClick={loadAdminData}
+              className="flex items-center space-x-1.5 px-4 py-2 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold shadow-md shadow-purple-500/25 transition-all"
+            >
+              <RefreshCw className="w-4 h-4" />
+              <span>Refresh Users</span>
             </button>
           )}
         </div>
@@ -1198,9 +1191,9 @@ export default function PatientDashboard() {
       )}
 
       {/* ========================================================= */}
-      {/* SECTION 3: PATIENT PROFILE & CHRONIC CONDITIONS (MILESTONE 1) */}
+      {/* SECTION 3: PATIENT DASHBOARD & PROFILE (MILESTONE 1)      */}
       {/* ========================================================= */}
-      {activeSection === 'patient_profile' && (
+      {activeSection === 'patient_profile' && (role === 'PATIENT' || !user) && (
         <div className="space-y-6">
           {/* Header Card */}
           <div className="bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-800 rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-blue-900/15 relative overflow-hidden">
@@ -1208,13 +1201,13 @@ export default function PatientDashboard() {
               <div>
                 <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-white/10 text-blue-100 text-[11px] font-semibold mb-2 backdrop-blur-md border border-white/15">
                   <ShieldCheck className="w-3.5 h-3.5 text-blue-300" />
-                  <span>Milestone 1 Core Feature: Patient & Medical Profile</span>
+                  <span>Milestone 1 Core Feature: Patient Dashboard & Medical Profile</span>
                 </div>
                 <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-                  {patientProfile?.full_name || 'Patient Medical Record'}
+                  {patientProfile?.full_name || user?.full_name || 'Patient Dashboard'}
                 </h2>
                 <p className="text-xs text-blue-100 mt-1 max-w-xl">
-                  Emergency contacts, blood group, address, and continuous tracking for chronic illnesses and diagnoses.
+                  Manage your personal information, date of birth, contact details, emergency contact, and basic chronic health conditions.
                 </p>
               </div>
 
@@ -1237,6 +1230,36 @@ export default function PatientDashboard() {
             </div>
           </div>
 
+          {/* 4 Milestone 1 Summary KPI Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs">
+              <div className="text-[11px] text-slate-400 font-medium">Account Role</div>
+              <div className="text-xl font-extrabold text-blue-600 mt-1">PATIENT</div>
+              <div className="text-[10px] text-emerald-600 font-semibold mt-0.5">JWT Authenticated ✓</div>
+            </div>
+            <div className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs">
+              <div className="text-[11px] text-slate-400 font-medium">Health Conditions</div>
+              <div className="text-2xl font-extrabold text-slate-900 mt-1">
+                {patientProfile?.health_conditions?.length ?? 0}
+              </div>
+              <div className="text-[10px] text-slate-400 mt-0.5">Recorded conditions</div>
+            </div>
+            <div className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs">
+              <div className="text-[11px] text-slate-400 font-medium">Emergency Contact</div>
+              <div className="text-sm font-extrabold text-rose-600 mt-2 truncate">
+                {patientProfile?.emergency_contact || 'Not Registered'}
+              </div>
+              <div className="text-[10px] text-slate-400 mt-0.5">Primary clinical alert number</div>
+            </div>
+            <div className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs">
+              <div className="text-[11px] text-slate-400 font-medium">Blood Group & DOB</div>
+              <div className="text-sm font-extrabold text-slate-900 mt-2">
+                {patientProfile?.blood_group || 'Not set'} • {patientProfile?.date_of_birth || 'DOB unset'}
+              </div>
+              <div className="text-[10px] text-slate-400 mt-0.5">Click Edit Personal Info to update</div>
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Left: Patient Details Card */}
             <div className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-sm space-y-4">
@@ -1253,11 +1276,11 @@ export default function PatientDashboard() {
               <div className="space-y-3.5 text-xs">
                 <div>
                   <span className="text-slate-400 block text-[11px]">Full Legal Name</span>
-                  <span className="font-bold text-slate-800 text-sm">{patientProfile?.full_name || 'Not set'}</span>
+                  <span className="font-bold text-slate-800 text-sm">{patientProfile?.full_name || user?.full_name || 'Not set'}</span>
                 </div>
 
                 <div>
-                  <span className="text-slate-400 block text-[11px]">Registered Email</span>
+                  <span className="text-slate-400 block text-[11px]">Email Address</span>
                   <span className="font-medium text-slate-800">{patientProfile?.email || user?.email || 'N/A'}</span>
                 </div>
 
@@ -1281,13 +1304,13 @@ export default function PatientDashboard() {
                   <div>
                     <span className="text-slate-400 block text-[11px]">Blood Group</span>
                     <span className="font-extrabold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-lg inline-block mt-0.5">
-                      {patientProfile?.blood_group || 'O+'}
+                      {patientProfile?.blood_group || 'Not set'}
                     </span>
                   </div>
                   <div>
                     <span className="text-slate-400 block text-[11px]">Date of Birth</span>
                     <span className="font-medium text-slate-700 block mt-0.5">
-                      {patientProfile?.date_of_birth || '1995-06-15'}
+                      {patientProfile?.date_of_birth || 'Not set'}
                     </span>
                   </div>
                 </div>
@@ -1295,7 +1318,7 @@ export default function PatientDashboard() {
                 <div>
                   <span className="text-slate-400 block text-[11px]">Residential Address</span>
                   <span className="text-slate-700 block mt-0.5">
-                    {patientProfile?.address || '123 Healthway Avenue, Suite 4'}
+                    {patientProfile?.address || 'Not provided'}
                   </span>
                 </div>
               </div>
@@ -1399,7 +1422,7 @@ export default function PatientDashboard() {
       {/* ========================================================= */}
       {/* SECTION 4: CAREGIVER SUPERVISION PORTAL (MILESTONE 1)     */}
       {/* ========================================================= */}
-      {activeSection === 'caregiver_portal' && (
+      {activeSection === 'caregiver_portal' && role === 'CAREGIVER' && (
         <div className="space-y-6">
           {/* Header Card */}
           <div className="bg-gradient-to-r from-emerald-600 via-teal-700 to-emerald-900 rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-emerald-900/15 relative overflow-hidden">
@@ -1407,48 +1430,25 @@ export default function PatientDashboard() {
               <div>
                 <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-white/10 text-emerald-100 text-[11px] font-semibold mb-2 backdrop-blur-md border border-white/15">
                   <HeartHandshake className="w-3.5 h-3.5 text-emerald-300" />
-                  <span>Milestone 1 Core Feature: Caregiver Supervision</span>
+                  <span>Milestone 1 Core Feature: Caregiver Dashboard & Profile</span>
                 </div>
                 <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
                   Caregiver Supervision Console
                 </h2>
                 <p className="text-xs text-emerald-100 mt-1 max-w-xl">
-                  Supervise assigned patients, monitor real-time adherence schedules, and verify emergency contacts.
+                  Manage your caregiver profile and monitor assigned patients&apos; health details and emergency contacts.
                 </p>
               </div>
 
-              {role === 'CAREGIVER' && (
-                <button
-                  onClick={() => setIsEditingCaregiver(true)}
-                  className="flex items-center space-x-1.5 px-4 py-2.5 rounded-2xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold backdrop-blur-sm transition-all border border-white/20"
-                >
-                  <Edit3 className="w-3.5 h-3.5" />
-                  <span>Edit Credentials</span>
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Role Check Alert if not logged in as Caregiver */}
-          {role !== 'CAREGIVER' && (
-            <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center space-x-2">
-                <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-                <span>
-                  You are currently previewing as <strong>{role}</strong>. To view live assigned patients and update caregiver credentials, switch to Bob:
-                </span>
-              </div>
               <button
-                onClick={async () => {
-                  await login('bob_caregiver@example.com', 'CaregiverPassword123!')
-                  showToast('Switched to Caregiver role (Bob)!')
-                }}
-                className="px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white font-bold hover:bg-emerald-700 transition-colors shrink-0"
+                onClick={() => setIsEditingCaregiver(true)}
+                className="flex items-center space-x-1.5 px-4 py-2.5 rounded-2xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold backdrop-blur-sm transition-all border border-white/20"
               >
-                Switch to Caregiver (Bob)
+                <Edit3 className="w-3.5 h-3.5" />
+                <span>Edit Credentials</span>
               </button>
             </div>
-          )}
+          </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Left: Caregiver Profile */}
@@ -1456,7 +1456,7 @@ export default function PatientDashboard() {
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <h3 className="text-sm font-bold text-slate-900 flex items-center space-x-2">
                   <UserCheck className="w-4 h-4 text-emerald-600" />
-                  <span>Caregiver Credentials</span>
+                  <span>Caregiver Profile</span>
                 </h3>
                 <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-100">
                   Role: Caregiver
@@ -1465,17 +1465,24 @@ export default function PatientDashboard() {
 
               <div className="space-y-3.5 text-xs">
                 <div>
-                  <span className="text-slate-400 block text-[11px]">Caregiver Name</span>
+                  <span className="text-slate-400 block text-[11px]">Full Name</span>
                   <span className="font-bold text-slate-800 text-sm">
-                    {caregiverProfile?.full_name || (role === 'CAREGIVER' ? user?.full_name : 'Bob Caregiver')}
+                    {caregiverProfile?.full_name || user?.full_name || 'Not set'}
                   </span>
                 </div>
 
                 <div>
-                  <span className="text-slate-400 block text-[11px]">Contact Phone</span>
+                  <span className="text-slate-400 block text-[11px]">Email Address</span>
+                  <span className="font-medium text-slate-800">
+                    {caregiverProfile?.email || user?.email || 'N/A'}
+                  </span>
+                </div>
+
+                <div>
+                  <span className="text-slate-400 block text-[11px]">Contact Number</span>
                   <span className="font-medium text-slate-800 flex items-center space-x-1.5 mt-0.5">
                     <Phone className="w-3.5 h-3.5 text-slate-400" />
-                    <span>{caregiverProfile?.contact_number || '+1 (555) 234-5678'}</span>
+                    <span>{caregiverProfile?.contact_number || 'Not provided'}</span>
                   </span>
                 </div>
 
@@ -1483,7 +1490,7 @@ export default function PatientDashboard() {
                   <span className="text-slate-400 block text-[11px]">Professional Qualification</span>
                   <span className="font-medium text-slate-800 flex items-center space-x-1.5 mt-0.5">
                     <Award className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>{caregiverProfile?.qualification || 'Certified Nursing Assistant / Carer'}</span>
+                    <span>{caregiverProfile?.qualification || 'Registered Caregiver'}</span>
                   </span>
                 </div>
 
@@ -1507,11 +1514,11 @@ export default function PatientDashboard() {
                       <span>Assigned Patients</span>
                     </h3>
                     <p className="text-[11px] text-slate-400">
-                      Individuals currently assigned to your healthcare supervision
+                      Only patients authorized and assigned to you by an Administrator
                     </p>
                   </div>
                   <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    {caregiverProfile?.assigned_patients?.length || 2} Patient(s)
+                    {caregiverProfile?.assigned_patients?.length ?? 0} Patient(s)
                   </span>
                 </div>
 
@@ -1571,14 +1578,9 @@ export default function PatientDashboard() {
                           )}
                         </div>
 
-                        <div className="pt-2 border-t border-slate-200/60">
-                          <button
-                            onClick={() => handleInspectPatient(pat)}
-                            className="w-full flex items-center justify-center space-x-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-xs"
-                          >
-                            <Eye className="w-3.5 h-3.5" />
-                            <span>Inspect Today's Timeline</span>
-                          </button>
+                        <div className="pt-2 border-t border-slate-200/60 flex items-center justify-between text-[11px] text-slate-500">
+                          <span>Assigned Patient Record</span>
+                          <span className="font-semibold text-emerald-700">✓ Verified Access</span>
                         </div>
                       </div>
                     ))}
@@ -1593,7 +1595,7 @@ export default function PatientDashboard() {
       {/* ========================================================= */}
       {/* SECTION 5: ADMIN MANAGEMENT CONSOLE (MILESTONE 1)         */}
       {/* ========================================================= */}
-      {activeSection === 'admin_portal' && (
+      {activeSection === 'admin_portal' && role === 'ADMIN' && (
         <div className="space-y-6">
           {/* Header Card */}
           <div className="bg-gradient-to-r from-purple-700 via-indigo-800 to-purple-950 rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-purple-950/20 relative overflow-hidden">
@@ -1623,43 +1625,22 @@ export default function PatientDashboard() {
             </div>
           </div>
 
-          {/* Role Check Alert if not logged in as Admin */}
-          {role !== 'ADMIN' && (
-            <div className="p-4 rounded-2xl bg-purple-50 border border-purple-200 text-purple-900 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center space-x-2">
-                <ShieldCheck className="w-4 h-4 text-purple-600 shrink-0" />
-                <span>
-                  You are currently viewing with role <strong>{role}</strong>. To assign caregivers or view full platform users, switch to Admin:
-                </span>
-              </div>
-              <button
-                onClick={async () => {
-                  await login('admin_system@example.com', 'AdminPassword123!')
-                  showToast('Switched to Admin role!')
-                }}
-                className="px-3.5 py-1.5 rounded-xl bg-purple-600 text-white font-bold hover:bg-purple-700 transition-colors shrink-0"
-              >
-                Switch to Admin (System)
-              </button>
-            </div>
-          )}
-
           {/* Admin KPI Stats */}
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
             <div className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-sm">
               <div className="text-[11px] text-slate-400 font-medium">Total Registered Users</div>
-              <div className="text-2xl font-extrabold text-slate-900 mt-1">{adminUsers.length || 10}</div>
+              <div className="text-2xl font-extrabold text-slate-900 mt-1">{adminUsers.length}</div>
               <div className="text-[10px] text-emerald-600 font-semibold mt-0.5">Enforced RBAC Active</div>
             </div>
             <div className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-sm">
               <div className="text-[11px] text-slate-400 font-medium">Patients</div>
-              <div className="text-2xl font-extrabold text-blue-600 mt-1">{adminPatients.length || 7}</div>
-              <div className="text-[10px] text-slate-400 mt-0.5">Personal Reminders Active</div>
+              <div className="text-2xl font-extrabold text-blue-600 mt-1">{adminPatients.length}</div>
+              <div className="text-[10px] text-slate-400 mt-0.5">Patient profiles stored</div>
             </div>
             <div className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-sm">
               <div className="text-[11px] text-slate-400 font-medium">Caregivers</div>
-              <div className="text-2xl font-extrabold text-emerald-600 mt-1">{adminCaregivers.length || 2}</div>
-              <div className="text-[10px] text-slate-400 mt-0.5">Monitoring Portals Active</div>
+              <div className="text-2xl font-extrabold text-emerald-600 mt-1">{adminCaregivers.length}</div>
+              <div className="text-[10px] text-slate-400 mt-0.5">Caregiver profiles active</div>
             </div>
             <div className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-sm">
               <div className="text-[11px] text-slate-400 font-medium">Platform Status</div>
@@ -1756,6 +1737,7 @@ export default function PatientDashboard() {
                   <thead>
                     <tr className="border-b border-slate-100 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
                       <th className="pb-2 px-2">ID</th>
+                      <th className="pb-2 px-2">Full Name</th>
                       <th className="pb-2 px-2">Email</th>
                       <th className="pb-2 px-2">Role</th>
                       <th className="pb-2 px-2">Status</th>
@@ -1768,6 +1750,7 @@ export default function PatientDashboard() {
                       return (
                         <tr key={u.id} className="hover:bg-slate-50">
                           <td className="py-2.5 px-2 font-mono text-slate-400">#{u.id}</td>
+                          <td className="py-2.5 px-2 font-bold text-slate-800">{u.full_name || 'System User'}</td>
                           <td className="py-2.5 px-2 font-semibold text-slate-900">{u.email}</td>
                           <td className="py-2.5 px-2">
                             <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
@@ -1829,7 +1812,7 @@ export default function PatientDashboard() {
                 <p className="text-xs text-slate-400">Structured development trajectory across all 4 project milestones</p>
               </div>
               <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
-                Milestones 1 – 4 Completed ✓
+                Milestone 1 Achieved ✓
               </span>
             </div>
           </div>
@@ -1837,9 +1820,9 @@ export default function PatientDashboard() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-4">
             <div className="bg-white p-5 rounded-3xl border-2 border-emerald-500 shadow-md space-y-2 relative">
               <span className="text-[10px] uppercase font-bold text-emerald-600">Weeks 1 & 2 • 100% Achieved</span>
-              <h3 className="font-extrabold text-sm text-slate-900">Milestone 1: Project Setup & Authentication</h3>
+              <h3 className="font-extrabold text-sm text-slate-900">Milestone 1: Project Setup, Auth & Role Portals</h3>
               <p className="text-xs text-slate-500">
-                FastAPI REST backend, SQLAlchemy models, JWT Authentication, RBAC (Patient, Caregiver, Admin), Profile management, and Health conditions.
+                FastAPI REST backend, SQLAlchemy models, JWT Authentication, RBAC (Patient, Caregiver, Admin), Patient & Caregiver profiles, Admin assignments, and Health conditions.
               </p>
               <div className="text-xs font-bold text-emerald-600 flex items-center space-x-1 pt-2 border-t border-slate-100">
                 <CheckCircle2 className="w-4 h-4" />
@@ -1847,39 +1830,36 @@ export default function PatientDashboard() {
               </div>
             </div>
 
-            <div className="bg-white p-5 rounded-3xl border-2 border-emerald-500 shadow-md space-y-2">
-              <span className="text-[10px] uppercase font-bold text-emerald-600">Weeks 3 & 4 • 100% Achieved</span>
+            <div className="bg-white p-5 rounded-3xl border border-slate-200 space-y-2 opacity-85">
+              <span className="text-[10px] uppercase font-bold text-blue-600">Weeks 3 & 4 • Subsequent Milestone</span>
               <h3 className="font-extrabold text-sm text-slate-900">Milestone 2: Medication Scheduling & Reminders</h3>
               <p className="text-xs text-slate-500">
-                My Medicines CRUD, Morning/Afternoon/Night schedules, 3-action reminder alerts, Web Audio chimes, Google Calendar & Push notifications, and History logs.
+                Medicine management CRUD, dosage schedules, reminder alerts, push notifications, and medication history tracking.
               </p>
-              <div className="text-xs font-bold text-emerald-600 flex items-center space-x-1 pt-2 border-t border-slate-100">
-                <CheckCircle2 className="w-4 h-4" />
-                <span>Verified in Current System</span>
+              <div className="text-xs font-semibold text-blue-600 pt-2 border-t border-slate-100">
+                Planned for Subsequent Milestone
               </div>
             </div>
 
-            <div className="bg-white p-5 rounded-3xl border-2 border-emerald-500 shadow-md space-y-2">
-              <span className="text-[10px] uppercase font-bold text-emerald-600">Weeks 5 & 6 • 100% Achieved</span>
+            <div className="bg-white p-5 rounded-3xl border border-slate-200 space-y-2 opacity-80">
+              <span className="text-[10px] uppercase font-bold text-purple-600">Weeks 5 & 6 • Subsequent Milestone</span>
               <h3 className="font-extrabold text-sm text-slate-900">Milestone 3: AI Prescription OCR & Refill Prediction</h3>
               <p className="text-xs text-slate-500">
-                Tesseract.js + PyPDF prescription OCR, Clinical NLP entity extraction, auto-scheduling import, burn-rate depletion prediction, and low-stock refill notifications.
+                Optical character recognition for prescriptions, drug entity extraction, and predictive refill forecasting.
               </p>
-              <div className="text-xs font-bold text-emerald-600 flex items-center space-x-1 pt-2 border-t border-slate-100">
-                <CheckCircle2 className="w-4 h-4" />
-                <span>Verified in Current System</span>
+              <div className="text-xs font-semibold text-purple-600 pt-2 border-t border-slate-100">
+                Planned for Subsequent Milestone
               </div>
             </div>
 
-            <div className="bg-white p-5 rounded-3xl border-2 border-emerald-500 shadow-md space-y-2">
-              <span className="text-[10px] uppercase font-bold text-emerald-600">Weeks 7 & 8 • 100% Achieved</span>
+            <div className="bg-white p-5 rounded-3xl border border-slate-200 space-y-2 opacity-80">
+              <span className="text-[10px] uppercase font-bold text-amber-600">Weeks 7 & 8 • Subsequent Milestone</span>
               <h3 className="font-extrabold text-sm text-slate-900">Milestone 4: Analytics, Testing & Deployment</h3>
               <p className="text-xs text-slate-500">
-                7-Day & 30-Day Adherence charts, time-of-day & disease-category analytics, Docker + Compose containers, GitHub Actions CI, and comprehensive pytest validation.
+                Adherence charts, disease-category reporting, Docker + Compose containers, and cloud deployment.
               </p>
-              <div className="text-xs font-bold text-emerald-600 flex items-center space-x-1 pt-2 border-t border-slate-100">
-                <CheckCircle2 className="w-4 h-4" />
-                <span>Verified in Current System</span>
+              <div className="text-xs font-semibold text-amber-600 pt-2 border-t border-slate-100">
+                Planned for Subsequent Milestone
               </div>
             </div>
           </div>

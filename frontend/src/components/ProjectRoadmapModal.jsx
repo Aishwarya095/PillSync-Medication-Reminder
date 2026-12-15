@@ -29,8 +29,8 @@ export default function ProjectRoadmapModal({ isOpen, onClose }) {
       badge: 'Milestone 2',
       title: 'Medication Management & Smart Reminder Engine',
       timeline: 'Week 3 - Week 4',
-      status: 'ACHIEVED',
-      statusColor: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+      status: 'UPCOMING (SUBSEQUENT MILESTONE)',
+      statusColor: 'bg-blue-100 text-blue-800 border-blue-200',
       description: 'Prescription inventory management, scheduled dose reminders, push notifications, and medication history.',
       features: [
         { name: 'My Medicines Module (Full CRUD)', desc: 'Inventory management with form, condition, start/end dates, instructions, search, and active/discontinued filters' },
@@ -45,8 +45,8 @@ export default function ProjectRoadmapModal({ isOpen, onClose }) {
       badge: 'Milestone 3',
       title: 'AI Prescription Recognition & Refill Prediction Engine',
       timeline: 'Week 5 - Week 6',
-      status: 'ACHIEVED',
-      statusColor: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+      status: 'UPCOMING (SUBSEQUENT MILESTONE)',
+      statusColor: 'bg-purple-100 text-purple-800 border-purple-200',
       description: 'Optical character recognition for prescriptions paired with AI refill prediction and low-stock notifications.',
       features: [
         { name: 'Prescription Image & PDF Upload + Tesseract OCR', desc: 'Canvas contrast preprocessing, PyPDF parsing, and client-side Tesseract.js extraction' },
@@ -60,8 +60,8 @@ export default function ProjectRoadmapModal({ isOpen, onClose }) {
       badge: 'Milestone 4',
       title: 'Adherence Analytics, Testing & Cloud Deployment',
       timeline: 'Week 7 - Week 8',
-      status: 'ACHIEVED',
-      statusColor: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+      status: 'UPCOMING (SUBSEQUENT MILESTONE)',
+      statusColor: 'bg-amber-100 text-amber-800 border-amber-200',
       description: '7-day & 30-day adherence visualizations, disease-category reporting, automated CI testing, and Docker deployment.',
       features: [
         { name: '7-Day & 30-Day Adherence Analytics Dashboard', desc: 'Interactive daily compliance bar charts, consistency scores, and intake streaks' },
