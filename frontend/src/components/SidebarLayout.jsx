@@ -103,6 +103,14 @@ export default function SidebarLayout({ children, activeSection, onSelectSection
           ],
         },
         {
+          group: 'AI OCR & Analytics (M3 & M4)',
+          items: [
+            { id: 'prescriptions', label: 'Prescriptions (AI OCR)', icon: Camera, badge: 'M3' },
+            { id: 'refill', label: 'Refill Forecast Engine', icon: Zap, badge: 'M3' },
+            { id: 'analytics', label: 'Analytics & Reports', icon: TrendingUp, badge: 'M4' },
+          ],
+        },
+        {
           group: 'Switch Role View',
           items: [
             { id: 'caregiver_portal', label: '🩺 Switch to Caregiver View', icon: UserCheck, roleTarget: 'CAREGIVER' },
@@ -112,14 +120,7 @@ export default function SidebarLayout({ children, activeSection, onSelectSection
         {
           group: 'Curriculum & Progress',
           items: [
-            { id: 'roadmap', label: '8-Week Project Roadmap', icon: TrendingUp, badge: 'M1 & M2 Done' },
-          ],
-        },
-        {
-          group: 'Upcoming Modules (Preview)',
-          items: [
-            { id: 'prescriptions', label: 'Prescriptions (AI OCR)', icon: Camera, badge: 'Sprint 3' },
-            { id: 'refill', label: 'Refill Forecast (ML)', icon: Zap, badge: 'Sprint 4' },
+            { id: 'roadmap', label: '8-Week Project Roadmap', icon: TrendingUp, badge: 'M1-M4 Done' },
           ],
         },
       ]
@@ -143,6 +144,14 @@ export default function SidebarLayout({ children, activeSection, onSelectSection
           ],
         },
         {
+          group: 'AI OCR & Analytics (M3 & M4)',
+          items: [
+            { id: 'prescriptions', label: 'Prescriptions (AI OCR)', icon: Camera, badge: 'M3' },
+            { id: 'refill', label: 'Refill Forecast Engine', icon: Zap, badge: 'M3' },
+            { id: 'analytics', label: 'Analytics & Reports', icon: TrendingUp, badge: 'M4' },
+          ],
+        },
+        {
           group: 'Switch Role View',
           items: [
             { id: 'tracker', label: '👤 Switch to Patient View', icon: LayoutDashboard, roleTarget: 'PATIENT' },
@@ -152,14 +161,7 @@ export default function SidebarLayout({ children, activeSection, onSelectSection
         {
           group: 'Curriculum & Progress',
           items: [
-            { id: 'roadmap', label: '8-Week Project Roadmap', icon: TrendingUp, badge: 'M1 & M2 Done' },
-          ],
-        },
-        {
-          group: 'Upcoming Modules (Preview)',
-          items: [
-            { id: 'prescriptions', label: 'Prescriptions (AI OCR)', icon: Camera, badge: 'Sprint 3' },
-            { id: 'refill', label: 'Refill Forecast (ML)', icon: Zap, badge: 'Sprint 4' },
+            { id: 'roadmap', label: '8-Week Project Roadmap', icon: TrendingUp, badge: 'M1-M4 Done' },
           ],
         },
       ]
@@ -175,6 +177,14 @@ export default function SidebarLayout({ children, activeSection, onSelectSection
           { id: 'schedules', label: 'Dosage Schedules', icon: Calendar, badge: 'M2' },
           { id: 'history', label: 'Medication History', icon: History, badge: 'M2' },
           { id: 'notifications', label: 'Push Notifications', icon: Bell, badge: 'FCM' },
+        ],
+      },
+      {
+        group: 'AI OCR, Refill & Analytics (M3 & M4)',
+        items: [
+          { id: 'prescriptions', label: 'Prescriptions (AI OCR)', icon: Camera, badge: 'M3' },
+          { id: 'refill', label: 'Refill Forecast Engine', icon: Zap, badge: 'M3' },
+          { id: 'analytics', label: 'Analytics & Reports', icon: TrendingUp, badge: 'M4' },
         ],
       },
       {
@@ -194,14 +204,7 @@ export default function SidebarLayout({ children, activeSection, onSelectSection
       {
         group: 'Curriculum & Progress',
         items: [
-          { id: 'roadmap', label: '8-Week Project Roadmap', icon: TrendingUp, badge: 'M1 & M2 Done' },
-        ],
-      },
-      {
-        group: 'Upcoming Modules (Preview)',
-        items: [
-          { id: 'prescriptions', label: 'Prescriptions (AI OCR)', icon: Camera, badge: 'Sprint 3' },
-          { id: 'refill', label: 'Refill Forecast (ML)', icon: Zap, badge: 'Sprint 4' },
+          { id: 'roadmap', label: '8-Week Project Roadmap', icon: TrendingUp, badge: 'M1-M4 Done' },
         ],
       },
     ]

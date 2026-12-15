@@ -5,6 +5,7 @@ from backend.app.models.role import Role
 from backend.app.models.user import User
 from backend.app.models.medicine import Medicine, MedicineSchedule
 import backend.app.models.notification  # Ensure Notification models are registered with Base
+import backend.app.models.ocr  # Ensure PrescriptionScan model is registered with Base
 
 
 def _run_lightweight_migrations() -> None:

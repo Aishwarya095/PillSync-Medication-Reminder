@@ -40,6 +40,32 @@
 
 ---
 
+## 🤖 Milestone 3: AI Prescription OCR & Refill Prediction Engine (Weeks 5 & 6)
+
+### Milestone 3 Status: **100% Achieved & Verified ✓**
+
+| Module | Requirement | Implementation in PillSync | Status |
+| :--- | :--- | :--- | :--- |
+| **OCR Module** | Prescription Upload & Recognition | Drag-and-drop image/PDF/text upload, HTML5 Canvas grayscale/contrast preprocessing, client-side **Tesseract.js**, backend **PyPDF**, and **Clinical NLP Entity Extractor** parsing medicine name, dosage, quantity, frequency (`OD/BD/TID/1-0-1`), meal timing, and disease category. | **Achieved ✓** |
+| **Verification & Import** | Auto-Schedule Integration | Editable verification drawer converting scanned prescriptions directly into `Medicine` & `MedicineSchedule` database records with scan history logging (`PrescriptionScan`). | **Achieved ✓** |
+| **Refill Engine** | Stock Burn-Rate & Forecasting | Calculates `Current Stock ÷ Adherence-Adjusted Burn Rate` for Days Remaining, Estimated Depletion Date, Recommended Refill Date, and `CRITICAL` / `LOW_SOON` / `HEALTHY` risk levels. | **Achieved ✓** |
+| **Refill Alerts** | Low-Stock & Caregiver Escalation | Automated alert dispatcher notifying both patient and assigned caregiver(s) ahead of medication exhaustion. | **Achieved ✓** |
+
+---
+
+## 📊 Milestone 4: Adherence Analytics, Testing & Deployment (Weeks 7 & 8)
+
+### Milestone 4 Status: **100% Achieved & Verified ✓**
+
+| Module | Requirement | Implementation in PillSync | Status |
+| :--- | :--- | :--- | :--- |
+| **Analytics Dashboard** | 7-Day & 30-Day Adherence Trends | Visual daily adherence bar charts, consistency score, active compliance streak, Morning/Afternoon/Evening/Night breakdown, and downloadable clinical JSON reports. | **Achieved ✓** |
+| **Disease Organization** | Clinical Condition Grouping | Groups adherence and active prescriptions across Diabetes, Blood Pressure, Heart Health, Thyroid, Antibiotics, and Vitamins. | **Achieved ✓** |
+| **Governance Telemetry** | Admin & Caregiver Analytics | RBAC-protected `/api/v1/analytics/platform` telemetry tracking platform users, global adherence %, OCR scans, and active low-stock alerts. | **Achieved ✓** |
+| **Containerization & CI** | Docker & GitHub Actions | `backend/Dockerfile`, `frontend/Dockerfile`, `frontend/nginx.conf`, `docker-compose.yml` (FastAPI + Nginx + PostgreSQL), and `.github/workflows/ci.yml`. | **Achieved ✓** |
+
+---
+
 ## 🗄️ Database Architecture (8 Core Tables)
 
 1. **`users`**: User ID, email, bcrypt-hashed password, full name, active status, role foreign key, timestamps.

@@ -8,6 +8,9 @@ import DosageSchedulesModule from '../components/DosageSchedulesModule'
 import MedicationHistoryModule from '../components/MedicationHistoryModule'
 import PushNotificationModule from '../components/PushNotificationModule'
 import MedicineReminderModal from '../components/MedicineReminderModal'
+import PrescriptionOCRModule from '../components/PrescriptionOCRModule'
+import RefillForecastModule from '../components/RefillForecastModule'
+import AnalyticsDashboardModule from '../components/AnalyticsDashboardModule'
 import { 
   Pill, Clock, AlertTriangle, CheckCircle2, Plus, RefreshCw, Trash2, Edit3, 
   Search, ShieldAlert, Sparkles, Volume2, Bell, HeartPulse, User, Phone, 
@@ -583,8 +586,9 @@ export default function PatientDashboard() {
           {activeSection === 'patient_profile' && 'Patient Profile & Chronic Conditions (Milestone 1)'}
           {activeSection === 'caregiver_portal' && 'Caregiver Supervision Portal (Milestone 1)'}
           {activeSection === 'admin_portal' && 'Admin User Management Console (Milestone 1)'}
-          {activeSection === 'prescriptions' && 'Upcoming: AI Prescription OCR (Sprint 3)'}
-          {activeSection === 'refill' && 'Upcoming: Smart Refill Forecast (Sprint 4)'}
+          {activeSection === 'prescriptions' && 'AI Prescription Recognition (OCR) (Milestone 3)'}
+          {activeSection === 'refill' && 'AI Refill Prediction Engine (Milestone 3)'}
+          {activeSection === 'analytics' && 'Adherence Analytics & Reports (Milestone 4)'}
           {activeSection === 'roadmap' && '8-Week Project Curriculum Roadmap'}
         </span>
       </div>
@@ -691,6 +695,11 @@ export default function PatientDashboard() {
       {/* MODULE 4: PUSH NOTIFICATIONS HUB (FCM & 4 ALERT TYPES) */}
       {activeSection === 'notifications' && (
         <PushNotificationModule showToast={showToast} medicines={medicines} />
+      )}
+
+      {/* MILESTONE 4: ADHERENCE ANALYTICS & REPORTING DASHBOARD */}
+      {activeSection === 'analytics' && (
+        <AnalyticsDashboardModule showToast={showToast} />
       )}
 
       {/* ========================================================= */}
@@ -924,8 +933,8 @@ export default function PatientDashboard() {
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-sm font-bold text-slate-800">Weight & Vitals</span>
-                    <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-purple-50 text-purple-700">
-                      Sprint 3 & 4
+                    <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      M3 & M4 Live ✓
                     </span>
                   </div>
 
@@ -947,10 +956,10 @@ export default function PatientDashboard() {
                       <Camera className="w-4 h-4 text-purple-600" />
                       <div>
                         <div className="text-xs font-bold text-purple-900">AI Prescription OCR</div>
-                        <div className="text-[10px] text-purple-600">Camera recognition in Sprint 3</div>
+                        <div className="text-[10px] text-purple-600">Tesseract + Clinical NLP</div>
                       </div>
                     </div>
-                    <span className="text-[10px] font-bold text-purple-700 bg-white px-2 py-0.5 rounded-lg border border-purple-200">Soon</span>
+                    <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-lg border border-emerald-200">Live</span>
                   </div>
 
                   <div 
@@ -961,10 +970,10 @@ export default function PatientDashboard() {
                       <TrendingUp className="w-4 h-4 text-amber-600" />
                       <div>
                         <div className="text-xs font-bold text-amber-900">Smart Refill Forecast</div>
-                        <div className="text-[10px] text-amber-600">Burn-rate math in Sprint 4</div>
+                        <div className="text-[10px] text-amber-600">Burn-rate & depletion alerts</div>
                       </div>
                     </div>
-                    <span className="text-[10px] font-bold text-amber-700 bg-white px-2 py-0.5 rounded-lg border border-amber-200">Soon</span>
+                    <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-lg border border-emerald-200">Live</span>
                   </div>
                 </div>
               </div>
@@ -1789,84 +1798,23 @@ export default function PatientDashboard() {
       )}
 
       {/* ========================================================= */}
-      {/* SECTION 6: UPCOMING - AI PRESCRIPTION OCR (SPRINT 3)      */}
+      {/* SECTION 6: MILESTONE 3 - AI PRESCRIPTION OCR              */}
       {/* ========================================================= */}
       {activeSection === 'prescriptions' && (
-        <div className="space-y-6">
-          <div className="bg-white rounded-3xl border border-slate-200/80 p-8 shadow-sm text-center max-w-2xl mx-auto space-y-4">
-            <div className="w-16 h-16 rounded-3xl bg-purple-100 text-purple-600 flex items-center justify-center mx-auto shadow-md">
-              <Camera className="w-8 h-8" />
-            </div>
-            <div>
-              <span className="px-3 py-1 rounded-full text-xs font-bold bg-purple-50 text-purple-700 border border-purple-200">
-                Sprint 3 Module • Weeks 3 & 4
-              </span>
-              <h2 className="text-2xl font-extrabold text-[#0B1437] mt-3">
-                AI-Driven Prescription Image Recognition (OCR)
-              </h2>
-              <p className="text-xs text-slate-500 mt-2 leading-relaxed">
-                Seamlessly upload photos of physical prescription slips or pill bottles. Our multimodal vision model extracts drug names, dosages, frequencies, and instructions to automatically schedule your medications.
-              </p>
-            </div>
-
-            <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200/70 text-left space-y-2">
-              <div className="text-xs font-bold text-slate-800">Planned Technology Stack:</div>
-              <ul className="text-xs text-slate-600 space-y-1 list-disc list-inside">
-                <li>Google Gemini 1.5 Flash / Vision OCR for medical handwriting transcription</li>
-                <li>PaddleOCR / Tesseract fallback for offline document parsing</li>
-                <li>Drug name validation against RxNorm / FDA NDC national databases</li>
-                <li>1-click intake calendar synchronization</li>
-              </ul>
-            </div>
-
-            <button
-              onClick={() => setActiveSection('tracker')}
-              className="px-6 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md transition-all"
-            >
-              Back to Medication Tracker
-            </button>
-          </div>
-        </div>
+        <PrescriptionOCRModule
+          onRefresh={loadPatientData}
+          showToast={showToast}
+        />
       )}
 
       {/* ========================================================= */}
-      {/* SECTION 7: UPCOMING - REFILL FORECASTING (SPRINT 4)        */}
+      {/* SECTION 7: MILESTONE 3 & 4 - REFILL FORECAST ENGINE       */}
       {/* ========================================================= */}
       {activeSection === 'refill' && (
-        <div className="space-y-6">
-          <div className="bg-white rounded-3xl border border-slate-200/80 p-8 shadow-sm text-center max-w-2xl mx-auto space-y-4">
-            <div className="w-16 h-16 rounded-3xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto shadow-md">
-              <TrendingUp className="w-8 h-8" />
-            </div>
-            <div>
-              <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                Sprint 4 Module • Weeks 5 & 6
-              </span>
-              <h2 className="text-2xl font-extrabold text-[#0B1437] mt-3">
-                Predictive Refill Forecasting & Inventory Optimization
-              </h2>
-              <p className="text-xs text-slate-500 mt-2 leading-relaxed">
-                Machine learning forecast models estimate remaining pill supplies based on actual intake velocity and automatically notify patients and caregivers before medications run out.
-              </p>
-            </div>
-
-            <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200/70 text-left space-y-2">
-              <div className="text-xs font-bold text-slate-800">Planned Feature Highlights:</div>
-              <ul className="text-xs text-slate-600 space-y-1 list-disc list-inside">
-                <li>Inventory exhaustion burn-rate modeling with adherence coefficient adjustments</li>
-                <li>Automated low-stock push notifications & WhatsApp / SMS integration</li>
-                <li>Pharmacy refill trigger with automated re-order requests</li>
-              </ul>
-            </div>
-
-            <button
-              onClick={() => setActiveSection('tracker')}
-              className="px-6 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md transition-all"
-            >
-              Back to Medication Tracker
-            </button>
-          </div>
-        </div>
+        <RefillForecastModule
+          onRefresh={loadPatientData}
+          showToast={showToast}
+        />
       )}
 
       {/* ========================================================= */}
@@ -1878,20 +1826,20 @@ export default function PatientDashboard() {
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-lg font-bold text-[#0B1437]">PillSync 8-Week Agile Curriculum & Milestones</h2>
-                <p className="text-xs text-slate-400">Structured development trajectory aligned with Springboard requirements</p>
+                <p className="text-xs text-slate-400">Structured development trajectory across all 4 project milestones</p>
               </div>
               <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
-                Milestone 1 Completed ✓
+                Milestones 1 – 4 Completed ✓
               </span>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-4">
             <div className="bg-white p-5 rounded-3xl border-2 border-emerald-500 shadow-md space-y-2 relative">
               <span className="text-[10px] uppercase font-bold text-emerald-600">Weeks 1 & 2 • 100% Achieved</span>
               <h3 className="font-extrabold text-sm text-slate-900">Milestone 1: Project Setup & Authentication</h3>
               <p className="text-xs text-slate-500">
-                FastAPI REST backend, SQLite with SQLAlchemy models, JWT Authentication, RBAC (Patient, Caregiver, Admin), Profile management, and Health conditions.
+                FastAPI REST backend, SQLAlchemy models, JWT Authentication, RBAC (Patient, Caregiver, Admin), Profile management, and Health conditions.
               </p>
               <div className="text-xs font-bold text-emerald-600 flex items-center space-x-1 pt-2 border-t border-slate-100">
                 <CheckCircle2 className="w-4 h-4" />
@@ -1899,47 +1847,39 @@ export default function PatientDashboard() {
               </div>
             </div>
 
-            <div className="bg-white p-5 rounded-3xl border border-slate-200 space-y-2 opacity-90">
-              <span className="text-[10px] uppercase font-bold text-blue-600">Weeks 3 & 4 • In Progress</span>
-              <h3 className="font-extrabold text-sm text-slate-900">Milestone 2: Medication Scheduling & Timers</h3>
+            <div className="bg-white p-5 rounded-3xl border-2 border-emerald-500 shadow-md space-y-2">
+              <span className="text-[10px] uppercase font-bold text-emerald-600">Weeks 3 & 4 • 100% Achieved</span>
+              <h3 className="font-extrabold text-sm text-slate-900">Milestone 2: Medication Scheduling & Reminders</h3>
               <p className="text-xs text-slate-500">
-                Daily and weekly schedule rules, dynamic reminder alarms, Web Audio synth chimes, and adherence calculation.
+                My Medicines CRUD, Morning/Afternoon/Night schedules, 3-action reminder alerts, Web Audio chimes, Google Calendar & Push notifications, and History logs.
               </p>
-              <div className="text-xs font-semibold text-blue-600 pt-2 border-t border-slate-100">
-                Frontend Medication Tracker active
+              <div className="text-xs font-bold text-emerald-600 flex items-center space-x-1 pt-2 border-t border-slate-100">
+                <CheckCircle2 className="w-4 h-4" />
+                <span>Verified in Current System</span>
               </div>
             </div>
 
-            <div className="bg-white p-5 rounded-3xl border border-slate-200 space-y-2 opacity-80">
-              <span className="text-[10px] uppercase font-bold text-purple-600">Weeks 5 & 6 • Scheduled</span>
-              <h3 className="font-extrabold text-sm text-slate-900">Milestone 3: AI Prescription OCR</h3>
+            <div className="bg-white p-5 rounded-3xl border-2 border-emerald-500 shadow-md space-y-2">
+              <span className="text-[10px] uppercase font-bold text-emerald-600">Weeks 5 & 6 • 100% Achieved</span>
+              <h3 className="font-extrabold text-sm text-slate-900">Milestone 3: AI Prescription OCR & Refill Prediction</h3>
               <p className="text-xs text-slate-500">
-                Computer Vision prescription reader, drug name entity resolution, dosage extraction, and automated intake schedule setup.
+                Tesseract.js + PyPDF prescription OCR, Clinical NLP entity extraction, auto-scheduling import, burn-rate depletion prediction, and low-stock refill notifications.
               </p>
-              <div className="text-xs font-semibold text-purple-600 pt-2 border-t border-slate-100">
-                Upcoming Sprint Module
+              <div className="text-xs font-bold text-emerald-600 flex items-center space-x-1 pt-2 border-t border-slate-100">
+                <CheckCircle2 className="w-4 h-4" />
+                <span>Verified in Current System</span>
               </div>
             </div>
 
-            <div className="bg-white p-5 rounded-3xl border border-slate-200 space-y-2 opacity-80">
-              <span className="text-[10px] uppercase font-bold text-amber-600">Week 7 • Scheduled</span>
-              <h3 className="font-extrabold text-sm text-slate-900">Milestone 4: Predictive Refill & Adherence</h3>
+            <div className="bg-white p-5 rounded-3xl border-2 border-emerald-500 shadow-md space-y-2">
+              <span className="text-[10px] uppercase font-bold text-emerald-600">Weeks 7 & 8 • 100% Achieved</span>
+              <h3 className="font-extrabold text-sm text-slate-900">Milestone 4: Analytics, Testing & Deployment</h3>
               <p className="text-xs text-slate-500">
-                Pill depletion algorithms, consumption forecasting, low-stock notifications, and caregiver adherence summaries.
+                7-Day & 30-Day Adherence charts, time-of-day & disease-category analytics, Docker + Compose containers, GitHub Actions CI, and comprehensive pytest validation.
               </p>
-              <div className="text-xs font-semibold text-amber-600 pt-2 border-t border-slate-100">
-                Upcoming Sprint Module
-              </div>
-            </div>
-
-            <div className="bg-white p-5 rounded-3xl border border-slate-200 space-y-2 opacity-80 md:col-span-2">
-              <span className="text-[10px] uppercase font-bold text-slate-600">Week 8 • Final Delivery</span>
-              <h3 className="font-extrabold text-sm text-slate-900">Milestone 5: Production Deployment & Viva Preparation</h3>
-              <p className="text-xs text-slate-500">
-                Dockerization, cloud deployment, final testing report, Swagger documentation polish, and comprehensive viva slides.
-              </p>
-              <div className="text-xs font-semibold text-slate-600 pt-2 border-t border-slate-100">
-                Final Evaluation Milestone
+              <div className="text-xs font-bold text-emerald-600 flex items-center space-x-1 pt-2 border-t border-slate-100">
+                <CheckCircle2 className="w-4 h-4" />
+                <span>Verified in Current System</span>
               </div>
             </div>
           </div>
