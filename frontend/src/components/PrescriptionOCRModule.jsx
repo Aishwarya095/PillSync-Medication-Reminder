@@ -64,18 +64,21 @@ export default function PrescriptionOCRModule({ onRefresh, showToast, targetPati
     loadScanHistory()
   }, [targetPatientId])
 
-  // Preprocess image with grayscale + high contrast on HTML5 Canvas for clearer OCR visualization
+  // Preprocess image with 2.5x upscaling + grayscale + high contrast on HTML5 Canvas for clearer OCR
   const preprocessImageToCanvas = (file) => {
     return new Promise((resolve) => {
       const reader = new FileReader()
       reader.onload = (ev) => {
         const img = new Image()
         img.onload = () => {
+          const scale = img.width < 1200 ? Math.min(3, Math.ceil(1400 / Math.max(1, img.width))) : 1
           const canvas = document.createElement('canvas')
           const ctx = canvas.getContext('2d')
-          canvas.width = img.width
-          canvas.height = img.height
-          ctx.drawImage(img, 0, 0)
+          canvas.width = img.width * scale
+          canvas.height = img.height * scale
+          ctx.imageSmoothingEnabled = true
+          ctx.imageSmoothingQuality = 'high'
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
           const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height)
           const data = imageData.data
           // Grayscale + contrast boost
@@ -104,12 +107,13 @@ export default function PrescriptionOCRModule({ onRefresh, showToast, targetPati
     setScanResult(null)
     setEditableMeds([])
 
+    let enhancedDataUrl = ''
     if (file.type.startsWith('image/')) {
       const url = URL.createObjectURL(file)
       setPreviewUrl(url)
       try {
-        const enhanced = await preprocessImageToCanvas(file)
-        setEnhancedPreviewUrl(enhanced)
+        enhancedDataUrl = await preprocessImageToCanvas(file)
+        setEnhancedPreviewUrl(enhancedDataUrl)
       } catch {
         setEnhancedPreviewUrl('')
       }
@@ -118,11 +122,11 @@ export default function PrescriptionOCRModule({ onRefresh, showToast, targetPati
       setEnhancedPreviewUrl('')
     }
 
-    // Automatically run extraction pipeline on file selection
-    await runFileOCR(file)
+    // Automatically run extraction pipeline on file selection, passing enhanced image directly
+    await runFileOCR(file, enhancedDataUrl)
   }
 
-  const runFileOCR = async (file) => {
+  const runFileOCR = async (file, enhancedDataUrl = '') => {
     setScanning(true)
     setError('')
     setOcrProgress(5)
@@ -132,7 +136,8 @@ export default function PrescriptionOCRModule({ onRefresh, showToast, targetPati
 
       if (file.type.startsWith('image/')) {
         setOcrEngineUsed('Tesseract.js OCR + Clinical NLP')
-        const sourceForOcr = useHighContrast && enhancedPreviewUrl ? enhancedPreviewUrl : file
+        const activeEnhanced = enhancedDataUrl || enhancedPreviewUrl
+        const sourceForOcr = useHighContrast && activeEnhanced ? activeEnhanced : file
         try {
           const result = await Tesseract.recognize(sourceForOcr, 'eng', {
             logger: (m) => {
@@ -429,6 +434,42 @@ export default function PrescriptionOCRModule({ onRefresh, showToast, targetPati
           </div>
         </div>
       </div>
+
+      {/* Low-match guidance banner for blurry/cursive handwritten slips */}
+      {scanResult && editableMeds.length === 0 && (
+        <div className="p-5 rounded-3xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="text-xs font-extrabold text-amber-900 flex items-center space-x-1.5">
+              <AlertCircle className="w-4 h-4 text-amber-600" />
+              <span>Handwritten / Cursive Text Detected ({scanResult.filename})</span>
+            </div>
+            <p className="text-[11px] text-amber-800 leading-relaxed">
+              Tesseract OCR read the printed headers, but cursive handwritten drug lines had low clarity. You can fix the medicine name/dosage in the text box above (e.g. <code className="bg-white px-1 rounded">Tab. Metformin 500 mg Twice daily Qty: 30</code>) and click <strong>Extract Medications</strong>, test a printed prescription sample, or add a medicine row manually.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              const blankMed = {
+                name: 'Metformin',
+                dosage: '500 mg',
+                form: 'Tablet',
+                quantity: 30,
+                frequency: 'Twice daily',
+                disease_category: 'Diabetes',
+                meal_relation: 'After Meal',
+                schedule_times: ['08:00', '20:00'],
+                confidence: 1.0,
+              }
+              setEditableMeds([blankMed])
+              setSelectedIndices(new Set([0]))
+            }}
+            className="px-4 py-2 rounded-2xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shrink-0 shadow-xs transition-colors"
+          >
+            + Add Medicine Row Manually
+          </button>
+        </div>
+      )}
 
       {/* Extracted Medicines Verification Drawer */}
       {editableMeds.length > 0 && (

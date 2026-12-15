@@ -1,3 +1,4 @@
+import difflib
 import io
 import re
 from typing import List, Tuple
@@ -17,14 +18,18 @@ KNOWN_DRUGS = {
     "telmisartan": ("Blood Pressure", "Hypertension", "Tablet", "Before Meal"),
     "atenolol": ("Blood Pressure", "Hypertension", "Tablet", "After Meal"),
     "atorvastatin": ("Heart Health", "Cholesterol / Lipid Control", "Tablet", "After Meal"),
-    "rosuvastatin": ("Heart Health", "Hyolesterol / Lipid Control", "Tablet", "After Meal"),
+    "rosuvastatin": ("Heart Health", "Cholesterol / Lipid Control", "Tablet", "After Meal"),
     "aspirin": ("Heart Health", "Cardiovascular Protection", "Tablet", "After Meal"),
     "clopidogrel": ("Heart Health", "Cardiovascular Care", "Tablet", "After Meal"),
     "levothyroxine": ("Thyroid", "Hypothyroidism", "Tablet", "Before Meal"),
     "thyroxine": ("Thyroid", "Hypothyroidism", "Tablet", "Before Meal"),
     "amoxicillin": ("Antibiotics", "Bacterial Infection", "Capsule", "After Meal"),
     "kefuclav": ("Antibiotics", "Infection", "Tablet", "After Meal"),
+    "augmentin": ("Antibiotics", "Infection", "Tablet", "After Meal"),
     "azithromycin": ("Antibiotics", "Bacterial Infection", "Tablet", "After Meal"),
+    "cefpodoxime": ("Antibiotics", "Bacterial Infection", "Tablet", "After Meal"),
+    "cepodem": ("Antibiotics", "Bacterial Infection", "Tablet", "After Meal"),
+    "ofloxacin": ("Antibiotics", "Bacterial Infection", "Tablet", "After Meal"),
     "ciprofloxacin": ("Antibiotics", "Bacterial Infection", "Tablet", "After Meal"),
     "vitamin d3": ("Vitamins", "Vitamin D Deficiency", "Capsule", "With Food"),
     "vitamin d": ("Vitamins", "Vitamin D Deficiency", "Capsule", "With Food"),
@@ -32,10 +37,14 @@ KNOWN_DRUGS = {
     "calcium": ("Vitamins", "Bone Health", "Tablet", "After Meal"),
     "omeprazole": ("General", "Acid Reflux / GERD", "Capsule", "Before Meal"),
     "pantoprazole": ("General", "Gastritis / Acidity", "Tablet", "Before Meal"),
+    "rantac": ("General", "Acidity / Gastritis", "Tablet", "Before Meal"),
     "paracetamol": ("General", "Fever / Pain Relief", "Tablet", "After Meal"),
+    "dolo": ("General", "Fever / Pain Relief", "Tablet", "After Meal"),
+    "calpol": ("General", "Fever / Pain Relief", "Tablet", "After Meal"),
     "acetaminophen": ("General", "Fever / Pain Relief", "Tablet", "After Meal"),
     "ibuprofen": ("General", "Pain / Inflammation", "Tablet", "After Meal"),
     "cetirizine": ("General", "Allergy Relief", "Tablet", "After Meal"),
+    "montelukast": ("General", "Respiratory / Allergy", "Tablet", "After Meal"),
     "salbutamol": ("General", "Asthma / Bronchodilator", "Inhaler", "With Food"),
 }
 
@@ -149,7 +158,8 @@ def parse_prescription_text(raw_text: str) -> Tuple[List[ExtractedMedicineItem],
 
     skip_prefixes = (
         "dr.", "doctor", "patient", "name:", "age:", "date:", "rx:", "clinic",
-        "hospital", "address", "phone", "diagnosis", "signature", "reg no"
+        "hospital", "address", "phone", "diagnosis", "signature", "reg no",
+        "medicals", "pharmacy", "branch"
     )
 
     for line in lines:
@@ -162,18 +172,28 @@ def parse_prescription_text(raw_text: str) -> Tuple[List[ExtractedMedicineItem],
                 matched_known = drug_key
                 break
 
+        # Fuzzy match against known drug names on non-header lines (helps noisy OCR like cursive slips)
+        is_header_line = any(p in line_lower for p in ("dr.", "doctor", "clinic", "hospital", "medicals", "branch", "address"))
+        if not matched_known and not is_header_line:
+            words = re.findall(r"[a-z]{5,}", line_lower)
+            for w in words:
+                close = difflib.get_close_matches(w, KNOWN_DRUGS.keys(), n=1, cutoff=0.72)
+                if close:
+                    matched_known = close[0]
+                    break
+
         # Also check explicit clinical Rx prefix format: e.g., "1. Tab. Aspirin 75 mg OD Qty: 30" or "Rx: Metformin 500mg"
         rx_prefix_match = re.match(
-            r"^(?:\d+[\.\)]\s*)?(?:rx[:\s]+)?(?:tab\.?|cap\.?|syp\.?|inj\.?|tablet|capsule|syrup)?\s*([A-Z][a-zA-Z0-9\-]{2,}(?:\s+[A-Z0-9][a-zA-Z0-9\-]*)?)",
+            r"^(?:\d+[\.\)]\s*)?(?:rx[:\s]+)?(?:tab\.?|cap\.?|syp\.?|inj\.?|tablet|capsule|syrup)\s*[:\-]?\s*([A-Z][a-zA-Z0-9\-]{2,}(?:\s+[A-Z0-9][a-zA-Z0-9\-]*)?)",
             line,
             re.IGNORECASE,
         )
 
-        is_header_line = any(line_lower.startswith(p) for p in skip_prefixes) and not matched_known
+        is_header_start = any(line_lower.startswith(p) for p in skip_prefixes) and not matched_known
         has_dosage_signal = bool(re.search(r"\b\d+(?:\.\d+)?\s*(?:mg|mcg|g|ml|iu)\b", line_lower))
         has_form_prefix = bool(re.match(r"^(?:\d+[\.\)]\s*)?(?:tab\.?|cap\.?|syp\.?|inj\.?|rx[:\s]+)", line_lower))
 
-        if not matched_known and (is_header_line or not (has_dosage_signal or has_form_prefix)):
+        if not matched_known and (is_header_start or is_header_line or not (has_dosage_signal or has_form_prefix)):
             continue
 
         if matched_known:
