@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Q
 from sqlalchemy.orm import Session
 
 from backend.app.core.database import get_db
-from backend.app.api.deps import get_current_user
+from backend.app.api.deps import get_current_user, get_family_member_header, resolve_family_member
 from backend.app.models.user import User
 from backend.app.models.medicine import Medicine, MedicineSchedule
 from backend.app.models.notification import NotificationLog
@@ -164,6 +164,8 @@ async def upload_and_extract_prescription(
 @router.post("/import", response_model=OCRImportResponse, status_code=status.HTTP_201_CREATED)
 def import_ocr_medicines(
     payload: OCRImportRequest,
+    family_member_id: Optional[int] = Query(None, description="Optional family member profile ID"),
+    header_family_id: Optional[int] = Depends(get_family_member_header),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -172,6 +174,11 @@ def import_ocr_medicines(
     My Medicines inventory and auto-generate active Dosage Schedules.
     """
     target_user_id = _verify_target_patient_access(payload.patient_id, current_user, db)
+    _, effective_fid = resolve_family_member(
+        target_user_id,
+        family_member_id if family_member_id is not None else header_family_id,
+        db,
+    )
     if not payload.medicines:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No medicines provided for import")
 
@@ -179,6 +186,7 @@ def import_ocr_medicines(
     for item in payload.medicines:
         med = Medicine(
             user_id=target_user_id,
+            family_member_id=effective_fid,
             name=item.name.strip(),
             dosage=item.dosage.strip() or "1 dose",
             form=item.form.strip() or "Tablet",

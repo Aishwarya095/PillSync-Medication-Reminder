@@ -11,6 +11,8 @@ import MedicineReminderModal from '../components/MedicineReminderModal'
 import PrescriptionOCRModule from '../components/PrescriptionOCRModule'
 import RefillForecastModule from '../components/RefillForecastModule'
 import AnalyticsDashboardModule from '../components/AnalyticsDashboardModule'
+import AdminOperationsPanel from '../components/AdminOperationsPanel'
+import FamilyProfilesPanel, { FamilySwitcherBar } from '../components/FamilyProfilesPanel'
 import { 
   Pill, Clock, AlertTriangle, CheckCircle2, Plus, RefreshCw, Trash2, Edit3, 
   Search, ShieldAlert, Sparkles, Volume2, Bell, HeartPulse, User, Phone, 
@@ -117,6 +119,8 @@ export default function PatientDashboard() {
   const [medicines, setMedicines] = useState([])
   const [patientProfile, setPatientProfile] = useState(null)
   const [patientLoading, setPatientLoading] = useState(false)
+  const [familyMembers, setFamilyMembers] = useState([])
+  const [activeFamilyId, setActiveFamilyId] = useState(() => localStorage.getItem('pillsync_family_member_id') || '')
 
   // Medication Form & Modals
   const [isAddModalOpen, setIsAddModalOpen] = useState(false)
@@ -260,14 +264,42 @@ export default function PatientDashboard() {
     notes: 'Primary family caregiver assigned via Admin Console',
   })
   const [assigning, setAssigning] = useState(false)
+  const [adminOpsRefreshKey, setAdminOpsRefreshKey] = useState(0)
 
   // -------------------------------------------------------------
   // DATA LOADERS
   // -------------------------------------------------------------
+  const loadFamilyProfiles = async () => {
+    if (!user || role !== 'PATIENT') return
+    try {
+      const res = await api.get('/profiles/family')
+      const list = Array.isArray(res.data) ? res.data : []
+      setFamilyMembers(list)
+      const currentStored = localStorage.getItem('pillsync_family_member_id')
+      if (list.length > 0 && (!currentStored || !list.some((m) => String(m.id) === String(currentStored)))) {
+        const primary = list.find((m) => m.is_primary) || list[0]
+        localStorage.setItem('pillsync_family_member_id', String(primary.id))
+        setActiveFamilyId(String(primary.id))
+      }
+    } catch (err) {
+      console.error('Failed loading family profiles:', err)
+    }
+  }
+
+  const handleSelectFamily = (member) => {
+    if (!member) return
+    const nextId = String(member.id)
+    localStorage.setItem('pillsync_family_member_id', nextId)
+    setActiveFamilyId(nextId)
+    sound.playSuccessChime()
+    showToast(`Switched household view to ${member.full_name} (${member.relationship_label})`)
+  }
+
   const loadPatientData = async () => {
     if (!user || role !== 'PATIENT') return
     setPatientLoading(true)
     try {
+      await loadFamilyProfiles()
       const [summaryRes, medsRes, profileRes] = await Promise.all([
         api.get('/medicines/timeline/today'),
         api.get('/medicines'),
@@ -341,6 +373,8 @@ export default function PatientDashboard() {
       setSummary(null)
       setMedicines([])
       setPatientProfile(null)
+      setFamilyMembers([])
+      setActiveFamilyId('')
       setCaregiverProfile(null)
       setAdminUsers([])
       return
@@ -348,11 +382,21 @@ export default function PatientDashboard() {
     if (role === 'PATIENT') {
       loadPatientData()
     } else if (role === 'CAREGIVER') {
+      localStorage.removeItem('pillsync_family_member_id')
+      setActiveFamilyId('')
       loadCaregiverData()
     } else if (role === 'ADMIN') {
+      localStorage.removeItem('pillsync_family_member_id')
+      setActiveFamilyId('')
       loadAdminData()
     }
   }, [role, user])
+
+  useEffect(() => {
+    if (user && role === 'PATIENT' && activeFamilyId) {
+      loadPatientData()
+    }
+  }, [activeFamilyId])
 
   useEffect(() => {
     if (!user) return
@@ -539,11 +583,26 @@ export default function PatientDashboard() {
       sound.playSuccessChime()
       showToast(res.data.message || 'Caregiver assigned to patient successfully!')
       loadAdminData()
+      setAdminOpsRefreshKey((k) => k + 1)
     } catch (err) {
       console.error('Assignment error:', err)
       showToast(err.response?.data?.detail || 'Failed to assign caregiver.')
     } finally {
       setAssigning(false)
+    }
+  }
+
+  const handleToggleUserStatus = async (targetUser) => {
+    try {
+      const res = await api.patch(`/admin/users/${targetUser.id}/status`, {
+        is_active: !targetUser.is_active,
+      })
+      sound.playSuccessChime()
+      showToast(res.data.message || 'Updated user status')
+      loadAdminData()
+      setAdminOpsRefreshKey((k) => k + 1)
+    } catch (err) {
+      showToast(err.response?.data?.detail || 'Failed to update user status.')
     }
   }
 
@@ -554,7 +613,14 @@ export default function PatientDashboard() {
   }
 
   // Display Name Helper
-  const displayName = patientProfile?.full_name || caregiverProfile?.full_name || user?.full_name || (user ? 'Suvashini' : 'Guest User')
+  const activeFamilyMember = familyMembers.find((m) => String(m.id) === String(activeFamilyId))
+  const displayName =
+    (role === 'PATIENT' && activeFamilyMember && !activeFamilyMember.is_primary
+      ? `${activeFamilyMember.full_name} (${activeFamilyMember.relationship_label})`
+      : patientProfile?.full_name) ||
+    caregiverProfile?.full_name ||
+    user?.full_name ||
+    (user ? 'Suvashini' : 'Guest User')
 
   return (
     <SidebarLayout 
@@ -661,6 +727,16 @@ export default function PatientDashboard() {
         </div>
       </div>
 
+      {/* Household Family Profile Switcher (Patient Role) */}
+      {role === 'PATIENT' && familyMembers.length > 0 && activeSection !== 'admin_portal' && activeSection !== 'caregiver_portal' && (
+        <FamilySwitcherBar
+          familyMembers={familyMembers}
+          activeFamilyId={activeFamilyId}
+          onSelectFamily={handleSelectFamily}
+          onOpenAddFamily={() => setActiveSection('patient_profile')}
+        />
+      )}
+
       {/* ========================================================= */}
       {/* MILESTONE 2 CORE MODULES                                  */}
       {/* ========================================================= */}
@@ -668,6 +744,7 @@ export default function PatientDashboard() {
       {/* MODULE 1: MY MEDICINES (FULL CRUD, SEARCH, STATUS & CONDITION FILTERS) */}
       {activeSection === 'my_medicines' && (
         <MyMedicinesModule
+          key={`meds-${activeFamilyId || 'self'}`}
           medicines={medicines}
           onRefresh={loadPatientData}
           showToast={showToast}
@@ -681,6 +758,7 @@ export default function PatientDashboard() {
       {/* MODULE 2: DOSAGE SCHEDULING (MORNING, AFTERNOON, NIGHT CATEGORIZED) */}
       {activeSection === 'schedules' && (
         <DosageSchedulesModule
+          key={`sched-${activeFamilyId || 'self'}`}
           medicines={medicines}
           onRefresh={loadPatientData}
           showToast={showToast}
@@ -689,17 +767,17 @@ export default function PatientDashboard() {
 
       {/* MODULE 5: MEDICATION HISTORY TRACKING (DAILY, WEEKLY, MONTHLY) */}
       {activeSection === 'history' && (
-        <MedicationHistoryModule showToast={showToast} />
+        <MedicationHistoryModule key={`hist-${activeFamilyId || 'self'}`} showToast={showToast} />
       )}
 
       {/* MODULE 4: PUSH NOTIFICATIONS HUB (FCM & 4 ALERT TYPES) */}
       {activeSection === 'notifications' && (
-        <PushNotificationModule showToast={showToast} medicines={medicines} />
+        <PushNotificationModule key={`notif-${activeFamilyId || 'self'}`} showToast={showToast} medicines={medicines} />
       )}
 
       {/* MILESTONE 4: ADHERENCE ANALYTICS & REPORTING DASHBOARD */}
       {activeSection === 'analytics' && (
-        <AnalyticsDashboardModule showToast={showToast} />
+        <AnalyticsDashboardModule key={`analytics-${activeFamilyId || 'self'}`} showToast={showToast} />
       )}
 
       {/* ========================================================= */}
@@ -1393,6 +1471,14 @@ export default function PatientDashboard() {
               </div>
             </div>
           </div>
+
+          <FamilyProfilesPanel
+            familyMembers={familyMembers}
+            activeFamilyId={activeFamilyId}
+            onSelectFamily={handleSelectFamily}
+            onRefreshFamily={loadFamilyProfiles}
+            showToast={showToast}
+          />
         </div>
       )}
 
@@ -1587,6 +1673,14 @@ export default function PatientDashboard() {
               </div>
             </div>
           </div>
+
+          <FamilyProfilesPanel
+            familyMembers={familyMembers}
+            activeFamilyId={activeFamilyId}
+            onSelectFamily={handleSelectFamily}
+            onRefreshFamily={loadFamilyProfiles}
+            showToast={showToast}
+          />
         </div>
       )}
 
@@ -1781,10 +1875,32 @@ export default function PatientDashboard() {
                             </span>
                           </td>
                           <td className="py-2.5 px-2">
-                            <span className="inline-flex items-center space-x-1 text-emerald-600 font-semibold text-[11px]">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                              <span>Active</span>
-                            </span>
+                            <div className="flex items-center justify-between gap-2">
+                              {u.is_active !== false ? (
+                                <span className="inline-flex items-center space-x-1 text-emerald-600 font-semibold text-[11px]">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                                  <span>Active</span>
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center space-x-1 text-rose-600 font-semibold text-[11px]">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+                                  <span>Suspended</span>
+                                </span>
+                              )}
+                              {u.id !== user?.id && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleToggleUserStatus(u)}
+                                  className={`px-2 py-0.5 rounded-lg text-[10px] font-bold border transition-colors ${
+                                    u.is_active !== false
+                                      ? 'border-rose-200 text-rose-600 hover:bg-rose-50'
+                                      : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50'
+                                  }`}
+                                >
+                                  {u.is_active !== false ? 'Suspend' : 'Activate'}
+                                </button>
+                              )}
+                            </div>
                           </td>
                         </tr>
                       )
@@ -1794,6 +1910,9 @@ export default function PatientDashboard() {
               </div>
             </div>
           </div>
+
+          {/* Admin Operations: Global Notification Settings & System Audit Logs */}
+          <AdminOperationsPanel refreshKey={adminOpsRefreshKey} showToast={showToast} />
         </div>
       )}
 
@@ -1802,6 +1921,7 @@ export default function PatientDashboard() {
       {/* ========================================================= */}
       {activeSection === 'prescriptions' && (
         <PrescriptionOCRModule
+          key={`ocr-${activeFamilyId || 'self'}`}
           onRefresh={loadPatientData}
           showToast={showToast}
         />
@@ -1812,6 +1932,7 @@ export default function PatientDashboard() {
       {/* ========================================================= */}
       {activeSection === 'refill' && (
         <RefillForecastModule
+          key={`refill-${activeFamilyId || 'self'}`}
           onRefresh={loadPatientData}
           showToast={showToast}
         />

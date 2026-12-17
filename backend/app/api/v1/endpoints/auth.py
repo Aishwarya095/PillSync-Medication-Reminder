@@ -7,6 +7,7 @@ from backend.app.models.user import User
 from backend.app.models.role import Role
 from backend.app.models.patient import PatientProfile, HealthCondition
 from backend.app.models.caregiver import CaregiverProfile
+from backend.app.models.admin_ops import add_audit_log
 from backend.app.schemas.auth import UserRegister, UserLogin, Token, UserSummary
 
 router = APIRouter()
@@ -73,6 +74,16 @@ def register(user_in: UserRegister, db: Session = Depends(get_db)):
         )
         db.add(caregiver_profile)
 
+    add_audit_log(
+        db,
+        action="USER_REGISTER",
+        target_type="USER",
+        target_id=new_user.id,
+        details=f"Registered {role.name} account ({new_user.email})",
+        actor=new_user,
+        actor_email=new_user.email,
+        actor_role=role.name,
+    )
     db.commit()
     db.refresh(new_user)
 
@@ -116,6 +127,17 @@ def login(login_data: UserLogin, db: Session = Depends(get_db)):
         full_name = user.caregiver_profile.full_name
 
     role_name = user.role.name if user.role else "PATIENT"
+    add_audit_log(
+        db,
+        action="USER_LOGIN",
+        target_type="USER",
+        target_id=user.id,
+        details=f"Authenticated {role_name} session",
+        actor=user,
+        actor_email=user.email,
+        actor_role=role_name,
+    )
+    db.commit()
     access_token = create_access_token(subject=user.email, role=role_name)
 
     return Token(

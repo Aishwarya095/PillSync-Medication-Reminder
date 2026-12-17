@@ -64,6 +64,7 @@ export function AuthProvider({ children }) {
 
     localStorage.setItem('pillsync_token', access_token)
     localStorage.setItem('pillsync_user', JSON.stringify(userData))
+    localStorage.removeItem('pillsync_family_member_id')
     setUser(userData)
     return userData
   }
@@ -99,6 +100,7 @@ export function AuthProvider({ children }) {
   const logout = () => {
     localStorage.removeItem('pillsync_token')
     localStorage.removeItem('pillsync_user')
+    localStorage.removeItem('pillsync_family_member_id')
     setUser(null)
   }
 

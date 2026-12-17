@@ -4,7 +4,13 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from backend.app.core.database import get_db
-from backend.app.api.deps import get_current_user, require_role
+from backend.app.api.deps import (
+    get_current_user,
+    require_role,
+    get_family_member_header,
+    resolve_family_member,
+    apply_medicine_family_filter,
+)
 from backend.app.models.user import User
 from backend.app.models.role import Role
 from backend.app.models.caregiver import CaregiverAssignment
@@ -43,6 +49,8 @@ def _infer_scheduled_doses_per_day(med: Medicine, active_schedules: List[Medicin
 @router.get("/refill-forecast", response_model=RefillForecastSummaryResponse)
 def get_refill_forecast(
     patient_id: Optional[int] = Query(None, description="Optional target patient ID for caregivers/admins"),
+    family_member_id: Optional[int] = Query(None, description="Optional family member profile ID"),
+    header_family_id: Optional[int] = Depends(get_family_member_header),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -52,12 +60,11 @@ def get_refill_forecast(
     estimated stock depletion date, and recommended refill date for every active medicine.
     """
     target_user_id = _verify_target_patient_access(patient_id, current_user, db)
-    meds = (
-        db.query(Medicine)
-        .filter(Medicine.user_id == target_user_id, Medicine.is_active == True)
-        .order_by(Medicine.current_stock.asc())
-        .all()
-    )
+    member, _ = resolve_family_member(target_user_id, family_member_id if family_member_id is not None else header_family_id, db)
+    meds = apply_medicine_family_filter(
+        db.query(Medicine).filter(Medicine.user_id == target_user_id, Medicine.is_active == True),
+        member,
+    ).order_by(Medicine.current_stock.asc()).all()
 
     today = date.today()
     lookback_start = (today - timedelta(days=13)).isoformat()
@@ -162,7 +169,9 @@ def get_refill_forecast(
 @router.post("/refill-alerts/notify", response_model=RefillAlertTriggerResponse, status_code=status.HTTP_201_CREATED)
 def trigger_refill_notifications(
     patient_id: Optional[int] = Query(None, description="Optional target patient ID for caregivers/admins"),
+    family_member_id: Optional[int] = Query(None, description="Optional family member profile ID"),
     days_threshold: int = Query(7, ge=1, le=30, description="Trigger alerts for medicines running out within N days"),
+    header_family_id: Optional[int] = Depends(get_family_member_header),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -171,7 +180,13 @@ def trigger_refill_notifications(
     to the patient and assigned caregiver(s).
     """
     target_user_id = _verify_target_patient_access(patient_id, current_user, db)
-    forecast_summary = get_refill_forecast(patient_id=target_user_id, current_user=current_user, db=db)
+    forecast_summary = get_refill_forecast(
+        patient_id=target_user_id,
+        family_member_id=family_member_id,
+        header_family_id=header_family_id,
+        current_user=current_user,
+        db=db,
+    )
 
     at_risk = [
         f for f in forecast_summary.forecasts
@@ -240,6 +255,8 @@ def trigger_refill_notifications(
 def get_adherence_analytics(
     days: int = Query(7, ge=1, le=90, description="Number of days for analytics trend (e.g. 7 or 30)"),
     patient_id: Optional[int] = Query(None, description="Optional target patient ID for caregivers/admins"),
+    family_member_id: Optional[int] = Query(None, description="Optional family member profile ID"),
+    header_family_id: Optional[int] = Depends(get_family_member_header),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -248,23 +265,27 @@ def get_adherence_analytics(
     Generates daily trend series, disease-category breakdown, time-period consistency, and streak calculations.
     """
     target_user_id = _verify_target_patient_access(patient_id, current_user, db)
+    member, _ = resolve_family_member(target_user_id, family_member_id if family_member_id is not None else header_family_id, db)
     today = date.today()
     start_date = today - timedelta(days=days - 1)
     start_str = start_date.isoformat()
     end_str = today.isoformat()
 
-    logs = (
+    logs = apply_medicine_family_filter(
         db.query(DoseLog, Medicine)
         .join(Medicine, DoseLog.medicine_id == Medicine.id)
         .filter(
             DoseLog.user_id == target_user_id,
             DoseLog.log_date >= start_str,
             DoseLog.log_date <= end_str,
-        )
-        .all()
-    )
+        ),
+        member,
+    ).all()
 
-    meds = db.query(Medicine).filter(Medicine.user_id == target_user_id, Medicine.is_active == True).all()
+    meds = apply_medicine_family_filter(
+        db.query(Medicine).filter(Medicine.user_id == target_user_id, Medicine.is_active == True),
+        member,
+    ).all()
 
     # Daily bucket map
     daily_map = {}

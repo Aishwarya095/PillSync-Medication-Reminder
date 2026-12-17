@@ -1,4 +1,4 @@
-from sqlalchemy import text
+from sqlalchemy import inspect, text
 from sqlalchemy.orm import Session
 from backend.app.core.database import Base, engine, SessionLocal
 from backend.app.models.role import Role
@@ -6,25 +6,30 @@ from backend.app.models.user import User
 from backend.app.models.medicine import Medicine, MedicineSchedule
 import backend.app.models.notification  # Ensure Notification models are registered with Base
 import backend.app.models.ocr  # Ensure PrescriptionScan model is registered with Base
+from backend.app.models.admin_ops import SystemNotificationSettings  # Ensure Admin Ops models registered
 
 
 def _run_lightweight_migrations() -> None:
-    """Ensure newly added Milestone 2 columns exist in existing SQLite database."""
+    """Ensure newly added columns exist across existing SQLite and PostgreSQL databases."""
     try:
+        inspector = inspect(engine)
+        table_names = set(inspector.get_table_names())
+        dt_type = "DATETIME" if engine.dialect.name == "sqlite" else "TIMESTAMP"
+
         with engine.connect() as conn:
-            # Check medicines columns
-            cols_m = [r[1] for r in conn.execute(text("PRAGMA table_info(medicines)")).fetchall()]
-            if cols_m:
+            if "medicines" in table_names:
+                cols_m = {c["name"] for c in inspector.get_columns("medicines")}
                 if "health_condition" not in cols_m:
                     conn.execute(text("ALTER TABLE medicines ADD COLUMN health_condition VARCHAR(100)"))
                 if "start_date" not in cols_m:
                     conn.execute(text("ALTER TABLE medicines ADD COLUMN start_date VARCHAR(20)"))
                 if "end_date" not in cols_m:
                     conn.execute(text("ALTER TABLE medicines ADD COLUMN end_date VARCHAR(20)"))
+                if "family_member_id" not in cols_m:
+                    conn.execute(text("ALTER TABLE medicines ADD COLUMN family_member_id INTEGER"))
 
-            # Check medicine_schedules columns
-            cols_s = [r[1] for r in conn.execute(text("PRAGMA table_info(medicine_schedules)")).fetchall()]
-            if cols_s:
+            if "medicine_schedules" in table_names:
+                cols_s = {c["name"] for c in inspector.get_columns("medicine_schedules")}
                 if "dosage" not in cols_s:
                     conn.execute(text("ALTER TABLE medicine_schedules ADD COLUMN dosage VARCHAR(100)"))
                 if "frequency" not in cols_s:
@@ -36,11 +41,10 @@ def _run_lightweight_migrations() -> None:
                 if "repeat_days" not in cols_s:
                     conn.execute(text("ALTER TABLE medicine_schedules ADD COLUMN repeat_days VARCHAR(100) DEFAULT 'Daily'"))
 
-            # Check dose_logs columns
-            cols_d = [r[1] for r in conn.execute(text("PRAGMA table_info(dose_logs)")).fetchall()]
-            if cols_d:
+            if "dose_logs" in table_names:
+                cols_d = {c["name"] for c in inspector.get_columns("dose_logs")}
                 if "snooze_until" not in cols_d:
-                    conn.execute(text("ALTER TABLE dose_logs ADD COLUMN snooze_until DATETIME"))
+                    conn.execute(text(f"ALTER TABLE dose_logs ADD COLUMN snooze_until {dt_type}"))
                 if "snooze_count" not in cols_d:
                     conn.execute(text("ALTER TABLE dose_logs ADD COLUMN snooze_count INTEGER DEFAULT 0"))
                 if "notes" not in cols_d:
@@ -73,6 +77,10 @@ def init_db(db: Session = None) -> None:
             if not existing_role:
                 new_role = Role(name=role_data["name"], description=role_data["description"])
                 db.add(new_role)
+
+        # Seed singleton system notification settings if absent
+        if not db.query(SystemNotificationSettings).first():
+            db.add(SystemNotificationSettings(updated_by_email="system@pillsync.local"))
 
         db.commit()
 

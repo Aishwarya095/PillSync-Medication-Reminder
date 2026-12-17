@@ -7,12 +7,16 @@ const api = axios.create({
   },
 })
 
-// Attach Bearer token to all outgoing requests
+// Attach Bearer token and active family profile header to outgoing requests
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('pillsync_token')
     if (token) {
       config.headers.Authorization = `Bearer ${token}`
+    }
+    const familyMemberId = localStorage.getItem('pillsync_family_member_id')
+    if (familyMemberId) {
+      config.headers['X-Family-Member-Id'] = familyMemberId
     }
     return config
   },
