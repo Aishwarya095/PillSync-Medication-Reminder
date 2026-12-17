@@ -25,11 +25,35 @@ class NotificationSendRequest(BaseModel):
     notification_type: str = Field(
         "Medicine Reminder",
         example="Medicine Reminder",
-        description="One of: Medicine Reminder, Missed Dose, Snoozed Reminder, Schedule Update",
+        description="One of: Medicine Reminder, Missed Dose, Snoozed Reminder, Schedule Update, Prescription Expiry",
     )
     title: str = Field(..., example="Time for your Metformin")
     body: str = Field(..., example="Take 1 tablet (500mg) after food.")
+    channels: Optional[List[str]] = Field(None, description="Optional subset of channels: push, email, sms")
     data: Optional[Dict[str, Any]] = Field(default_factory=dict)
+
+
+class ChannelStatusResponse(BaseModel):
+    push_enabled: bool
+    email_enabled: bool
+    sms_enabled: bool
+    caregiver_escalation_enabled: bool
+    fcm_configured: bool
+    smtp_configured: bool
+    twilio_configured: bool
+    registered_devices: int
+    default_refill_lead_days: int
+    quiet_hours_start: str
+    quiet_hours_end: str
+    scheduler_enabled: bool
+
+
+class SchedulerRunResponse(BaseModel):
+    due_reminders_sent: int
+    expiry_alerts_sent: int
+    refill_alerts_sent: int
+    total_sent: int
+    details: List[str] = []
 
 
 class NotificationLogResponse(BaseModel):
