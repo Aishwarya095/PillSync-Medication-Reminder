@@ -69,6 +69,24 @@ export function AuthProvider({ children }) {
     return userData
   }
 
+  const loginWithGoogle = async (idToken, selectedRole = 'PATIENT') => {
+    const response = await api.post('/auth/google', { id_token: idToken, role: selectedRole })
+    const { access_token, role, user_id, full_name } = response.data
+
+    const userData = {
+      id: user_id,
+      email: response.data.email,
+      role,
+      full_name,
+    }
+
+    localStorage.setItem('pillsync_token', access_token)
+    localStorage.setItem('pillsync_user', JSON.stringify(userData))
+    localStorage.removeItem('pillsync_family_member_id')
+    setUser(userData)
+    return userData
+  }
+
   const register = async (registerData) => {
     const response = await api.post('/auth/register', registerData)
     const { access_token, role, user_id, full_name } = response.data
@@ -111,6 +129,7 @@ export function AuthProvider({ children }) {
         isAuthenticated: !!user,
         loading,
         login,
+        loginWithGoogle,
         register,
         logout,
       }}

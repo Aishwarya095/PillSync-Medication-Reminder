@@ -32,6 +32,9 @@ class Settings(BaseSettings):
     # Background Reminder & Expiry Scheduler
     SCHEDULER_ENABLED: bool = os.getenv("SCHEDULER_ENABLED", "true").lower() == "true"
     SCHEDULER_INTERVAL_SECONDS: int = int(os.getenv("SCHEDULER_INTERVAL_SECONDS", "60"))
+
+    # Google OAuth2 Sign-In
+    GOOGLE_CLIENT_ID: str = os.getenv("GOOGLE_CLIENT_ID", "") or os.getenv("VITE_GOOGLE_CLIENT_ID", "")
     
     # Security
     SECRET_KEY: str = os.getenv("SECRET_KEY", "super-secret-key-change-in-production-pillsync-2026")

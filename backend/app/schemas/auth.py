@@ -34,3 +34,13 @@ class Token(BaseModel):
     user_id: int
     email: str
     full_name: str
+
+
+class GoogleOAuthRequest(BaseModel):
+    id_token: str = Field(..., min_length=10, description="Google Identity Services JWT ID token")
+    role: str = Field("PATIENT", description="Role when provisioning first-time OAuth user (PATIENT or CAREGIVER)")
+
+
+class OAuthConfigResponse(BaseModel):
+    google_enabled: bool
+    google_client_id: str = ""
