@@ -1,166 +1,147 @@
-# PillSync: AI-Driven Medication Recognition & Personalized Reminder Platform
+# PillSync — Intelligent Medicine Reminder & Medication Tracking Platform
 
-**PillSync** is an intelligent healthcare platform designed to streamline medication adherence for patients, provide remote clinical supervision for caregivers, and offer centralized user governance for administrators.
-
----
-
-## 🎯 Milestone 1: Requirements, Database Design & Core Setup (Weeks 1 & 2)
-
-### Milestone 1 Status: **100% Achieved & Verified ✓**
-
-| Step | Requirement | Implementation in PillSync | Status |
-| :--- | :--- | :--- | :--- |
-| **Step 1** | Project Requirements & Healthcare Workflows | Identified 3 distinct roles: **Patient**, **Caregiver**, and **Admin**. Documented clinical supervision and reminder workflows. | **Achieved ✓** |
-| **Step 2** | Database Design & Schema Creation | Designed normalized relational tables with primary keys, foreign keys, and indexes using SQLAlchemy ORM. | **Achieved ✓** |
-| **Step 3** | UI Wireframe Design | Created responsive clinical UI screens matching modern healthcare standards (`#0B1437` dark sidebar layout). | **Achieved ✓** |
-| **Step 4** | Frontend Development (React.js) | Developed with **React 18 + Vite + Tailwind CSS + Lucide Icons**. Fast, responsive, zero-error build. | **Achieved ✓** |
-| **Step 5** | Backend Development (Python / FastAPI) | High-performance asynchronous REST API built with **FastAPI**, Pydantic v2 schemas, and dependency injection. | **Achieved ✓** |
-| **Step 6** | Database Integration | Integrated SQLAlchemy connection with automated table generation and pre-seeded clinical test datasets. | **Achieved ✓** |
-| **Step 7** | User Registration & Login | Secure registration with duplicate email validation, **bcrypt** password hashing, and **JWT** session generation. Includes in-app modal and one-click Clear. | **Achieved ✓** |
-| **Step 8** | Role-Based Access Control (RBAC) | Strict backend API protection via `require_role(['PATIENT', 'CAREGIVER', 'ADMIN'])` guards and dynamic UI views. | **Achieved ✓** |
-| **Step 9** | Profile Management | Full CRUD for Patient Profiles, Emergency Contacts, Chronic Health Conditions, Caregiver Credentials, and Admin Assignments. | **Achieved ✓** |
-| **Step 10** | End-to-End System Integration | Frontend connected seamlessly to backend via Axios with live state synchronization and error handling. | **Achieved ✓** |
-| **Step 11** | Testing & Error Handling | Complete automated test suite using **pytest** covering all authentication, RBAC, profile, and failure scenarios. | **Achieved ✓** |
-| **Step 12** | GitHub Management | Structured repository, clean commits, comprehensive documentation, and isolated guide-approval branch strategy. | **Achieved ✓** |
+**PillSync** is a full-stack healthcare medication adherence, prescription OCR, and refill forecasting platform built with **FastAPI**, **React (Vite + Tailwind CSS)**, and **SQLAlchemy (PostgreSQL / SQLite)**. It supports role-based workflows across **Patients** (including multi-member **Household / Family Profiles**), **Caregivers**, and **System Administrators**.
 
 ---
 
-## 💊 Milestone 2: Medication Management & Reminder System (Weeks 3 & 4)
+## Key Capabilities & Milestones
 
-### Milestone 2 Status: **100% Achieved & Verified ✓**
-
-| Step | Requirement | Implementation in PillSync | Status |
-| :--- | :--- | :--- | :--- |
-| **Step 1** | **Medicine Management Module ("My Medicines")** | Full CRUD for medications: Name, Form (`Tablet`, `Capsule`, `Syrup`, `Drops`, `Injection`, `Inhaler`), Dosage strength, Total Quantity/Stock, Frequency, Health Condition, Start Date, End Date, Instructions. Real-time search by name, status filter (`Active`, `Discontinued`, `All`), and condition filter. | **Achieved ✓** |
-| **Step 2** | **Dosage Scheduling Module** | Dedicated scheduling page allowing patients to select medicine, dosage per dose, frequency, time picker, start/end dates, and repeat days (`Daily`, `Weekdays`). Categorized display by time periods: **Morning (8:00 AM)**, **Afternoon (2:00 PM)**, **Night (9:00 PM)**. Schedule CRUD and active/paused toggle. | **Achieved ✓** |
-| **Step 3** | **Smart Medicine Reminder System** | Backend reminder engine checking due doses without duplicates. **3-Action Interactive Modal** with auditory Web Audio API synthesizer alarm (`sound.playReminderAlarm()`): <br>1. **Medicine Taken**: logs dose, records actual response time, auto-decrements current stock.<br>2. **Medicine Missed**: records missed dose without stock decrement.<br>3. **Snooze Reminder**: postpones alert by selected interval (e.g. 15 mins), increments snooze counter & sets `snooze_until`. | **Achieved ✓** |
-| **Step 4** | **Push Notification System** | FCM token registration (`/api/v1/notifications/token`), test notification dispatcher (`/api/v1/notifications/send`), and delivery history (`/api/v1/notifications/history`). Supports all 4 required alert types: `Medicine Reminder`, `Missed Dose`, `Snoozed Reminder`, `Schedule Update`. Web Notification API integration for desktop push alerts. | **Achieved ✓** |
-| **Step 5** | **Medication History Tracking** | Stores detailed dose activity records with patient ID, medicine ID, schedule ID, scheduled time, actual response time, status (`TAKEN`, `MISSED`, `SNOOZED`), snooze details, and notes. History UI with **Daily**, **Weekly**, and **Monthly** filters, adherence rate calculation (%), and status filtering. | **Achieved ✓** |
-| **Step 6 & 7** | **Integration, Testing & Validation** | End-to-end integration between database models, FastAPI REST endpoints, and React frontend UI. Automated test suite covering all 14 test cases in the Milestone 2 testing table (**10/10 passed** in `test_milestone2.py`, **25/25 passed overall**). | **Achieved ✓** |
+| Milestone | Scope | Implemented Features |
+| :--- | :--- | :--- |
+| **Milestone 1** *(Weeks 1–2)* | Core Auth, RBAC & Profiles | `bcrypt` password hashing, HS256 **JWT** & **Google OAuth2** Sign-In (`/api/v1/auth/google`), strict `require_role` guards (`PATIENT`, `CAREGIVER`, `ADMIN`), Patient Profiles & Chronic Conditions CRUD, Household **Family Member Profiles** switcher, Caregiver Supervision Portal, and Admin Governance (User Directory, Activate/Suspend toggle, Caregiver-Patient assignment, Global Notification Settings, and **Audit Logs**). |
+| **Milestone 2** *(Weeks 3–4)* | Medication, Scheduling & Reminders | **My Medicines** full CRUD with search, active/discontinued status & disease filters; **Dosage Scheduling** (Morning/Afternoon/Evening/Night) with **Google Calendar** 1-click links & RFC 5545 `.ics` export; **Smart Reminder Modal** (`Taken` stock auto-decrement / `Missed` / `Snooze` + Web Audio alarm); **Multi-Channel Notification Hub** (Web Push/FCM, SMTP Email, Twilio SMS, Prescription Expiry & Automated Background Scheduler); and **Medication History** (Daily/Weekly/Monthly). |
+| **Milestone 3** *(Weeks 5–6)* | AI OCR & Refill Prediction Engine | Client-side **Tesseract.js** + canvas preprocessing + **PyPDF** + optional **Gemini / OpenAI Vision AI** for handwritten cursive prescriptions; Clinical NLP entity extraction (`OD/BD/TID/1-0-1`, dosage, form, meal timing, noisy handwriting candidates) with editable verification drawer & 1-click schedule import; and **AI Refill Forecast Engine** computing adherence-weighted burn rates, depletion dates, and patient/caregiver low-stock escalations. |
+| **Milestone 4** *(Weeks 7–8)* | Analytics, Testing & Containerization | **Adherence Analytics Dashboard** (7-day & 30-day trends, consistency score, streak counter, period & disease-category breakdown, downloadable JSON reports), Admin/Caregiver **Platform Telemetry** (`/api/v1/analytics/platform`), automated **Pytest (42 tests)** + **Vitest / React Testing Library (8 tests)** suites, and production **Docker Compose** (`postgres:16-alpine` + FastAPI + Nginx). |
 
 ---
 
-## 🤖 Milestone 3: AI Prescription OCR & Refill Prediction Engine (Weeks 5 & 6)
+## Tech Stack
 
-### Milestone 3 Status: **100% Achieved & Verified ✓**
-
-| Module | Requirement | Implementation in PillSync | Status |
-| :--- | :--- | :--- | :--- |
-| **OCR Module** | Prescription Upload & Recognition | Drag-and-drop image/PDF/text upload, HTML5 Canvas grayscale/contrast preprocessing, client-side **Tesseract.js**, backend **PyPDF**, and **Clinical NLP Entity Extractor** parsing medicine name, dosage, quantity, frequency (`OD/BD/TID/1-0-1`), meal timing, and disease category. | **Achieved ✓** |
-| **Verification & Import** | Auto-Schedule Integration | Editable verification drawer converting scanned prescriptions directly into `Medicine` & `MedicineSchedule` database records with scan history logging (`PrescriptionScan`). | **Achieved ✓** |
-| **Refill Engine** | Stock Burn-Rate & Forecasting | Calculates `Current Stock ÷ Adherence-Adjusted Burn Rate` for Days Remaining, Estimated Depletion Date, Recommended Refill Date, and `CRITICAL` / `LOW_SOON` / `HEALTHY` risk levels. | **Achieved ✓** |
-| **Refill Alerts** | Low-Stock & Caregiver Escalation | Automated alert dispatcher notifying both patient and assigned caregiver(s) ahead of medication exhaustion. | **Achieved ✓** |
+- **Backend:** Python 3.12+, FastAPI, Pydantic v2, SQLAlchemy 2.0, `psycopg2-binary`, `python-jose`, `bcrypt`, `pypdf`, `httpx`
+- **Frontend:** React 19, Vite 8, React Router 7, Tailwind CSS 4, Axios, Lucide Icons, `tesseract.js`
+- **Database:** PostgreSQL 16 (Docker / production) and SQLite (zero-config local development)
+- **Testing & Containers:** Pytest (`42` tests), Vitest + Testing Library (`8` tests), Docker, Docker Compose, Nginx
 
 ---
 
-## 📊 Milestone 4: Adherence Analytics, Testing & Deployment (Weeks 7 & 8)
+## Database Schema (15 Relational Tables)
 
-### Milestone 4 Status: **100% Achieved & Verified ✓**
-
-| Module | Requirement | Implementation in PillSync | Status |
-| :--- | :--- | :--- | :--- |
-| **Analytics Dashboard** | 7-Day & 30-Day Adherence Trends | Visual daily adherence bar charts, consistency score, active compliance streak, Morning/Afternoon/Evening/Night breakdown, and downloadable clinical JSON reports. | **Achieved ✓** |
-| **Disease Organization** | Clinical Condition Grouping | Groups adherence and active prescriptions across Diabetes, Blood Pressure, Heart Health, Thyroid, Antibiotics, and Vitamins. | **Achieved ✓** |
-| **Governance Telemetry** | Admin & Caregiver Analytics | RBAC-protected `/api/v1/analytics/platform` telemetry tracking platform users, global adherence %, OCR scans, and active low-stock alerts. | **Achieved ✓** |
-| **Containerization & CI** | Docker & GitHub Actions | `backend/Dockerfile`, `frontend/Dockerfile`, `frontend/nginx.conf`, `docker-compose.yml` (FastAPI + Nginx + PostgreSQL), and `.github/workflows/ci.yml`. | **Achieved ✓** |
-
----
-
-## 🗄️ Database Architecture (8 Core Tables)
-
-1. **`users`**: User ID, email, bcrypt-hashed password, full name, active status, role foreign key, timestamps.
-2. **`roles`**: Role ID, name (`PATIENT`, `CAREGIVER`, `ADMIN`), description.
-3. **`patient_profiles`**: Personal medical record, contact number, emergency contact, blood group, date of birth, home address.
-4. **`caregiver_profiles`**: Professional credentials, contact number, qualification (e.g. CNA), relationship role.
-5. **`caregiver_assignments`**: Links `caregiver_id` with `patient_id`, active status, custom supervision notes, assignment timestamp.
-6. **`health_conditions`**: Patient's chronic diagnoses (e.g., Type 2 Diabetes, Hypertension), severity tag (`High`, `Moderate`, `Low`), diagnosed date, clinical notes.
-7. **`medicines`**: Prescription inventory, name, dosage strength, form, disease category, health condition, current stock, low-stock threshold, frequency, meal relation, start date, end date, instructions, active status.
-8. **`medicine_schedules`**: Dosage schedules linked to medicine, time string (e.g. `08:00`), label, dosage, frequency, start date, end date, repeat days (`Daily`, `Weekdays`), active toggle.
-9. **`dose_logs`**: Historical dose activity tracking, patient ID, medicine ID, schedule ID, scheduled time, actual response timestamp, action (`TAKEN`, `MISSED`, `SNOOZED`), snooze until timestamp, snooze count, notes, log date.
-10. **`notification_tokens`**: FCM device tokens for push notification delivery.
-11. **`notification_logs`**: History of delivered notifications (`Medicine Reminder`, `Missed Dose`, `Snoozed Reminder`, `Schedule Update`), status, sent timestamp.
+1. **`users`** — Accounts, email, bcrypt hash, active flag, role FK, timestamps.
+2. **`roles`** — `PATIENT`, `CAREGIVER`, `ADMIN` role definitions.
+3. **`patient_profiles`** — Patient demographics, contact, emergency contact, blood group, address.
+4. **`health_conditions`** — Diagnosed chronic conditions, severity, notes.
+5. **`family_members`** — Multi-profile household care members (`Self`, `Mother`, `Father`, `Child`, etc.).
+6. **`caregiver_profiles`** — Caregiver contact details, qualification, relationship role.
+7. **`caregiver_assignments`** — Active supervision mapping between caregivers and patients.
+8. **`medicines`** — Medication inventory, dosage, form, disease category, stock, low-stock threshold, dates, `family_member_id` FK.
+9. **`medicine_schedules`** — Scheduled intake times, dosage per dose, repeat days, period metadata.
+10. **`dose_logs`** — Taken / Missed / Snoozed intake history, `snooze_until`, `snooze_count`, notes.
+11. **`notification_tokens`** — Registered FCM / web push device tokens.
+12. **`notification_logs`** — Multi-channel delivery history (`Medicine Reminder`, `Missed Dose`, `Snoozed Reminder`, `Schedule Update`, `Prescription Expiry`).
+13. **`prescription_scans`** — Stored OCR scan metadata, confidence scores, and imported medication counts.
+14. **`system_notification_settings`** — Admin-managed global toggles (Push, Email, SMS, Caregiver Escalation, refill lead days, quiet hours).
+15. **`audit_logs`** — Security & governance trail for registrations, logins, OAuth2 sign-ins, assignments, status changes, and settings updates.
 
 ---
 
-## 🚀 Quick Setup & Run Instructions
+## Quick Start
 
-### Prerequisites
-- Python 3.10+
-- Node.js 18+ and npm
+### Option A: Local Development (Python + Vite)
 
-### 1. Backend Setup
-```bash
-# Navigate to backend directory
-cd backend
+**Prerequisites:** Python 3.10+, Node.js 18+
 
-# Activate virtual environment
-# Windows:
-.\venv\Scripts\activate
-
-# Install dependencies (if not already installed)
-pip install -r requirements.txt
-
-# Start FastAPI development server
+```powershell
+# 1. Start Backend (from project root)
+.\backend\venv\Scripts\activate
+pip install -r backend\requirements.txt
 uvicorn backend.app.main:app --reload --host 127.0.0.1 --port 8000
 ```
-- **Swagger Interactive API Docs:** [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
-- **ReDoc Documentation:** [http://127.0.0.1:8000/redoc](http://127.0.0.1:8000/redoc)
 
-### 2. Frontend Setup
-```bash
-# Navigate to frontend directory
+```powershell
+# 2. Start Frontend (in a second terminal)
 cd frontend
-
-# Install dependencies (if not already installed)
 npm install
-
-# Build & Validate
-npm run build
-
-# Start Vite development server
 npm run dev
 ```
-- **Application URL:** [http://127.0.0.1:5173](http://127.0.0.1:5173)
 
----
-
-## 🔑 Demo Login Credentials for Evaluation
-
-| Role | Email | Password | Primary Feature Access |
-| :--- | :--- | :--- | :--- |
-| **👤 Patient** | `anu@gmail.com` | `Password123!` | Live Intake Tracker, My Medicines (CRUD), Dosage Schedules, Medication History, Push Notifications, Interactive Reminder Popup |
-| **🩺 Caregiver** | `bob_caregiver@example.com` | `CaregiverPassword123!` | Supervised Patients Grid, Emergency Contacts, Patient Medications & Schedules, History Inspection |
-| **🛡️ Admin** | `admin_system@example.com` | `AdminPassword123!` | Assign Caregiver to Patient, User Directory, System Medication Catalog, Push Logs |
-
-*(Note: The top header in the UI includes a **1-Click Role Switcher** and a **🔔 Test Reminder Alert** button so evaluators can test everything instantly).*
-
----
-
-## 🧪 Automated Test Verification
-
-Run all test suites:
-```bash
-backend\venv\Scripts\pytest -v backend\tests
+Or launch both together on Windows:
+```powershell
+.\start.ps1
 ```
-**Test Results: 25 passed, 0 failures (100% success rate)**
-- `test_milestone1.py`: 8/8 passed (Authentication, duplicate check, login, 403 authorization guard, profile update, condition CRUD, caregiver assignment).
-- `test_medicines.py`: 5/5 passed (Medicine CRUD, daily timeline, refill inventory, real-time dose actions, delete).
-- `test_milestone2.py`: 10/10 passed:
-  1. Add medicine with full Milestone 2 fields (condition, dates, instructions)
-  2. Search medicines by name and filter by active/discontinued status and condition
-  3. Edit medicine details and soft delete (discontinue)
-  4. Dosage scheduling CRUD and time period categorization (Morning, Afternoon, Night)
-  5. Smart reminder due check and `TAKEN` action (stock -1, duplicate avoidance)
-  6. Smart reminder `MISSED` action (recorded without stock decrement)
-  7. Smart reminder `SNOOZED` action (postponed reminder, snooze count tracking)
-  8. Push notification token registration, active retrieval, delivery of 4 types, and history
-  9. Medication history tracking with Daily, Weekly, and Monthly filters and adherence calculation
-  10. Security & 403 Unauthorized Access Guard for patient records
-- `test_health.py`: 2/2 passed (FastAPI health checks).
+
+- **Web App:** `http://127.0.0.1:5173`
+- **Swagger API Docs:** `http://127.0.0.1:8000/docs`
+- **ReDoc:** `http://127.0.0.1:8000/redoc`
+
+### Option B: Docker Compose (PostgreSQL 16 + FastAPI + Nginx)
+
+```bash
+docker compose up --build
+```
+
+- **Frontend (Nginx):** `http://localhost:5173`
+- **Backend API:** `http://localhost:8000`
+- **PostgreSQL:** `localhost:5432` (`pillsync` / `pillsync`)
 
 ---
 
-## 👥 Git Commit & Branch Policy
-- Development completed on dedicated branch: `aishwarya-appannagol-pillsync`
-- Pushed to student personal repository: `https://github.com/Aishwarya095/PillSync-Medication-Reminder.git` (`personal/main`).
-- Mentor/organization repo (`origin`) remains preserved until final guide approval.
+## Optional Environment Configuration (`.env`)
+
+All core workflows run out of the box with zero external keys. Configure optional integrations in `.env`:
+
+| Variable | Purpose |
+| :--- | :--- |
+| `DATABASE_URL` | Defaults to `sqlite:///./pillsync.db`; set `postgresql+psycopg2://...` for PostgreSQL |
+| `SECRET_KEY` | JWT signing key (change in production) |
+| `GOOGLE_CLIENT_ID` / `VITE_GOOGLE_CLIENT_ID` | Enables Google Identity Services OAuth2 Sign-In |
+| `GEMINI_API_KEY` / `OPENAI_API_KEY` | Optional Vision AI backend fallback for cursive handwritten prescriptions |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL` | Enables live SMTP email reminder dispatch |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER` | Enables live Twilio SMS reminder dispatch |
+| `FCM_SERVER_KEY` | Enables live Firebase Cloud Messaging push delivery |
+| `SCHEDULER_ENABLED`, `SCHEDULER_INTERVAL_SECONDS` | Background sweep interval (`true` / `60` by default) for due, expiry, and refill alerts |
+
+---
+
+## Demo Accounts
+
+| Role | Email | Password | Portal Highlights |
+| :--- | :--- | :--- | :--- |
+| **Patient** | `anu@gmail.com` | `Password123!` | Live Intake Tracker, Household Family Profiles, My Medicines, Schedules & Calendar Sync, AI OCR, Refill Forecast, Adherence Analytics |
+| **Caregiver** | `bob_caregiver@example.com` | `CaregiverPassword123!` | Supervised Patients Grid, Today's Intake Inspection, Refill & Adherence Oversight |
+| **Admin** | `admin_system@example.com` | `AdminPassword123!` | User Directory & Suspend/Activate Controls, Caregiver-Patient Assignment, Global Notification Settings, Audit Logs, Platform Analytics |
+
+---
+
+## Automated Verification
+
+Run the complete backend and frontend test suites and verify the production bundle:
+
+```powershell
+# Backend test suite (42 tests)
+.\backend\venv\Scripts\pytest -v backend\tests
+
+# Frontend unit & component tests (8 tests)
+npm --prefix frontend test
+
+# Production bundle build
+npm --prefix frontend run build
+```
+
+**Verified Test Coverage (`50` automated tests):**
+- `backend/tests/test_health.py` (`2/2`): API root & health endpoints
+- `backend/tests/test_milestone1.py` (`8/8`): Auth, duplicate registration, RBAC `403` guards, patient profile & condition CRUD, caregiver supervision
+- `backend/tests/test_medicines.py` (`6/6`): Medicine CRUD, filters, refill, timeline dose actions, delete, iCal & Google Calendar export
+- `backend/tests/test_milestone2.py` (`10/10`): Medicine fields, search/filter, discontinue, scheduling CRUD, taken/missed/snooze actions, push notifications, history intervals, unauthorized access protection
+- `backend/tests/test_milestone3_4.py` (`7/7`): Clinical NLP OCR parse, file upload & scan history, schedule import, noisy handwriting candidates, burn-rate refill forecast & alerts, adherence analytics, platform RBAC
+- `backend/tests/test_admin_family_docker.py` (`4/4`): Docker Postgres config verification, admin notification settings persistence, user suspension/activation & audit logs, household multi-family profile isolation
+- `backend/tests/test_notifications_scheduler.py` (`2/2`): Multi-channel status, prescription expiry, low-stock refill sweep, and same-day deduplication
+- `backend/tests/test_oauth2.py` (`3/3`): OAuth2 config, Google ID-token verification & user provisioning/reuse, invalid token rejection
+- `frontend/src/test/` (`8/8` across 3 Vitest suites): Family switcher & household CRUD, Admin settings & audit log panel, Notification Hub scheduler & calendar URLs, Prescription OCR key safety & warning banners, and Google OAuth2 modal behavior
+
+---
+
+## Repository & Branch Structure
+
+- **Active Development Branch:** `aishwarya-appannagol-pillsync`
+- **Personal Repository (`personal`):** `Aishwarya095/PillSync-Medication-Reminder`
+- **Springboard Mentor Repository (`origin`):** `springboardmentor922-wq/AI-Driven-Medication-Recognition-and-Personalized-Reminder-Platform`
