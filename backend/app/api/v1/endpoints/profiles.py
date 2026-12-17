@@ -4,8 +4,10 @@ from sqlalchemy.orm import Session
 from backend.app.core.database import get_db
 from backend.app.api.deps import get_current_user, require_role
 from backend.app.models.user import User
-from backend.app.models.patient import PatientProfile, HealthCondition
+from backend.app.models.patient import PatientProfile, HealthCondition, FamilyMember
+from backend.app.models.medicine import Medicine
 from backend.app.models.caregiver import CaregiverProfile, CaregiverAssignment
+from backend.app.models.admin_ops import add_audit_log
 from backend.app.schemas.profile import (
     PatientProfileResponse,
     PatientProfileUpdate,
@@ -14,6 +16,9 @@ from backend.app.schemas.profile import (
     CaregiverProfileResponse,
     CaregiverProfileUpdate,
     AssignedPatientSummary,
+    FamilyMemberCreate,
+    FamilyMemberUpdate,
+    FamilyMemberResponse,
 )
 
 router = APIRouter()
@@ -197,3 +202,134 @@ def update_caregiver_profile(
     db.refresh(profile)
 
     return get_caregiver_profile(current_user=current_user, db=db)
+
+
+# -------------------------------------------------------------
+# Multiple Family Patient Profiles Endpoints
+# -------------------------------------------------------------
+def _ensure_primary_family_member(current_user: User, db: Session) -> FamilyMember:
+    existing = (
+        db.query(FamilyMember)
+        .filter(FamilyMember.user_id == current_user.id)
+        .order_by(FamilyMember.is_primary.desc(), FamilyMember.id.asc())
+        .first()
+    )
+    if existing:
+        return existing
+
+    patient_prof = db.query(PatientProfile).filter(PatientProfile.user_id == current_user.id).first()
+    primary = FamilyMember(
+        user_id=current_user.id,
+        full_name=(patient_prof.full_name if patient_prof else current_user.email.split("@")[0].title()),
+        relationship_label="Self",
+        date_of_birth=patient_prof.date_of_birth if patient_prof else None,
+        blood_group=patient_prof.blood_group if patient_prof else None,
+        emergency_contact=patient_prof.emergency_contact if patient_prof else None,
+        is_primary=True,
+    )
+    db.add(primary)
+    db.commit()
+    db.refresh(primary)
+    return primary
+
+
+@router.get("/family", response_model=List[FamilyMemberResponse], summary="List family patient profiles")
+def list_family_members(
+    current_user: User = Depends(require_role(["PATIENT"])),
+    db: Session = Depends(get_db),
+):
+    _ensure_primary_family_member(current_user, db)
+    return (
+        db.query(FamilyMember)
+        .filter(FamilyMember.user_id == current_user.id)
+        .order_by(FamilyMember.is_primary.desc(), FamilyMember.id.asc())
+        .all()
+    )
+
+
+@router.post("/family", response_model=FamilyMemberResponse, status_code=status.HTTP_201_CREATED, summary="Create a family member profile")
+def create_family_member(
+    payload: FamilyMemberCreate,
+    current_user: User = Depends(require_role(["PATIENT"])),
+    db: Session = Depends(get_db),
+):
+    _ensure_primary_family_member(current_user, db)
+    member = FamilyMember(
+        user_id=current_user.id,
+        full_name=payload.full_name.strip(),
+        relationship_label=(payload.relationship_label or "Family").strip(),
+        date_of_birth=payload.date_of_birth,
+        blood_group=payload.blood_group,
+        emergency_contact=payload.emergency_contact,
+        allergies_or_notes=payload.allergies_or_notes,
+        is_primary=False,
+    )
+    db.add(member)
+    db.flush()
+    add_audit_log(
+        db,
+        action="FAMILY_PROFILE_CREATED",
+        target_type="FAMILY_PROFILE",
+        target_id=member.id,
+        details=f"Added family profile '{member.full_name}' ({member.relationship_label})",
+        actor=current_user,
+    )
+    db.commit()
+    db.refresh(member)
+    return member
+
+
+@router.put("/family/{member_id}", response_model=FamilyMemberResponse, summary="Update a family member profile")
+def update_family_member(
+    member_id: int,
+    payload: FamilyMemberUpdate,
+    current_user: User = Depends(require_role(["PATIENT"])),
+    db: Session = Depends(get_db),
+):
+    member = (
+        db.query(FamilyMember)
+        .filter(FamilyMember.id == member_id, FamilyMember.user_id == current_user.id)
+        .first()
+    )
+    if not member:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Family member profile not found")
+
+    for field, val in payload.model_dump(exclude_unset=True).items():
+        setattr(member, field, val)
+    db.commit()
+    db.refresh(member)
+    return member
+
+
+@router.delete("/family/{member_id}", status_code=status.HTTP_204_NO_CONTENT, summary="Delete a dependent family member profile")
+def delete_family_member(
+    member_id: int,
+    current_user: User = Depends(require_role(["PATIENT"])),
+    db: Session = Depends(get_db),
+):
+    member = (
+        db.query(FamilyMember)
+        .filter(FamilyMember.id == member_id, FamilyMember.user_id == current_user.id)
+        .first()
+    )
+    if not member:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Family member profile not found")
+    if member.is_primary:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Cannot delete primary Self profile")
+
+    # Delete medications belonging strictly to this dependent sub-profile cleanly
+    meds = db.query(Medicine).filter(Medicine.user_id == current_user.id, Medicine.family_member_id == member.id).all()
+    for med in meds:
+        db.delete(med)
+
+    add_audit_log(
+        db,
+        action="FAMILY_PROFILE_DELETED",
+        target_type="FAMILY_PROFILE",
+        target_id=member.id,
+        details=f"Removed family profile '{member.full_name}' ({member.relationship_label})",
+        actor=current_user,
+    )
+    db.delete(member)
+    db.commit()
+    return None

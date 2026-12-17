@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { useAuth } from '../context/AuthContext'
+import api from '../services/api'
 import { sound } from '../utils/sound'
 import { 
   X, Check, AlertCircle, Lock, Mail, User, Shield, 
@@ -8,12 +9,14 @@ import {
 } from 'lucide-react'
 
 export default function AuthModal({ isOpen, onClose, initialMode = 'login', onAuthSuccess }) {
-  const { login, register } = useAuth()
+  const { login, loginWithGoogle, register } = useAuth()
   const [mode, setMode] = useState(initialMode) // 'login' | 'register'
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [authStatusText, setAuthStatusText] = useState('')
   const [showPassword, setShowPassword] = useState(false)
+  const [googleClientId, setGoogleClientId] = useState(() => import.meta.env.VITE_GOOGLE_CLIENT_ID || '')
+  const googleBtnRef = useRef(null)
 
   // Form States
   const [email, setEmail] = useState('')
@@ -34,6 +37,69 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login', onAu
       console.warn('Could not read saved patient credentials:', e)
     }
   }, [isOpen, mode])
+
+  useEffect(() => {
+    if (!isOpen) return
+    if (!googleClientId) {
+      api.get('/auth/oauth/config')
+        .then((res) => {
+          if (res.data?.google_client_id) {
+            setGoogleClientId(res.data.google_client_id)
+          }
+        })
+        .catch(() => {})
+    }
+  }, [isOpen])
+
+  useEffect(() => {
+    if (!isOpen || !googleClientId || !googleBtnRef.current) return
+    const renderGoogleButton = () => {
+      if (!window.google?.accounts?.id || !googleBtnRef.current) return
+      window.google.accounts.id.initialize({
+        client_id: googleClientId,
+        callback: async (resp) => {
+          if (!resp?.credential) return
+          setLoading(true)
+          setError('')
+          try {
+            await loginWithGoogle(resp.credential, role)
+            sound.playSuccessChime()
+            if (onAuthSuccess) onAuthSuccess()
+            onClose()
+          } catch (err) {
+            setError(err.response?.data?.detail || 'Google OAuth2 sign-in failed.')
+          } finally {
+            setLoading(false)
+          }
+        },
+      })
+      googleBtnRef.current.innerHTML = ''
+      window.google.accounts.id.renderButton(googleBtnRef.current, {
+        theme: 'outline',
+        size: 'large',
+        width: '100%',
+        text: 'continue_with',
+      })
+    }
+
+    if (window.google?.accounts?.id) {
+      renderGoogleButton()
+      return
+    }
+    const existing = document.getElementById('google-gsi-client')
+    if (!existing) {
+      const script = document.createElement('script')
+      script.id = 'google-gsi-client'
+      script.src = 'https://accounts.google.com/gsi/client'
+      script.async = true
+      script.defer = true
+      script.onload = renderGoogleButton
+      document.body.appendChild(script)
+    } else {
+      existing.addEventListener('load', renderGoogleButton)
+      return () => existing.removeEventListener('load', renderGoogleButton)
+    }
+  }, [isOpen, googleClientId, role])
 
   if (!isOpen) return null
 
@@ -308,6 +374,24 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login', onAu
             >
               <span>{loading ? (authStatusText || 'Authenticating...') : mode === 'login' ? 'Sign In to Dashboard →' : 'Create Account & Enter →'}</span>
             </button>
+
+            {/* Google OAuth2 Sign-In */}
+            <div className="pt-1">
+              {googleClientId ? (
+                <div ref={googleBtnRef} className="w-full flex justify-center" />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setError('Google OAuth2 requires GOOGLE_CLIENT_ID in .env (Google Cloud Console -> OAuth 2.0 Client ID). Use email login or 1-Click Demo below for offline review.')
+                  }
+                  className="w-full py-2 px-3 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs flex items-center justify-center space-x-2 transition-colors"
+                >
+                  <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-slate-100 text-[10px] font-black text-blue-600">G</span>
+                  <span>Continue with Google (OAuth2)</span>
+                </button>
+              )}
+            </div>
           </form>
 
           {/* Quick 1-Click Instant Demo Login (Only in Sign In mode) */}

@@ -9,6 +9,7 @@ class Medicine(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    family_member_id = Column(Integer, ForeignKey("family_members.id"), nullable=True, index=True)
     name = Column(String(255), nullable=False)
     dosage = Column(String(100), nullable=False)  # e.g. "500 mg", "1 tablet"
     form = Column(String(50), default="Tablet", nullable=False)  # Tablet, Capsule, Syrup, Drops, Injection, Inhaler
@@ -27,6 +28,7 @@ class Medicine(Base):
 
     # Relationships
     user = relationship("User", back_populates="medicines")
+    family_member = relationship("FamilyMember", back_populates="medicines")
     schedules = relationship("MedicineSchedule", back_populates="medicine", cascade="all, delete-orphan")
     dose_logs = relationship("DoseLog", back_populates="medicine", cascade="all, delete-orphan")
 

@@ -37,6 +37,13 @@ const NOTIFICATION_TYPES = [
     icon: Sparkles,
     badge: 'bg-purple-100 text-purple-800',
   },
+  {
+    type: 'Prescription Expiry',
+    defaultTitle: 'Prescription Expiring Soon: Metformin',
+    defaultBody: 'Your active prescription ends in 3 days. Please contact your doctor for renewal.',
+    icon: Calendar,
+    badge: 'bg-teal-100 text-teal-800',
+  },
 ]
 
 export default function PushNotificationModule({ showToast, medicines = [] }) {
@@ -61,6 +68,17 @@ export default function PushNotificationModule({ showToast, medicines = [] }) {
   // Scheduled Medicines for Google Calendar
   const [schedules, setSchedules] = useState([])
   const [loadingSchedules, setLoadingSchedules] = useState(false)
+  const [channelStatus, setChannelStatus] = useState(null)
+  const [runningScheduler, setRunningScheduler] = useState(false)
+
+  const loadChannelStatus = async () => {
+    try {
+      const res = await api.get('/notifications/channels/status')
+      setChannelStatus(res.data)
+    } catch (err) {
+      console.error('Error fetching channel status:', err)
+    }
+  }
 
   const loadSchedules = async () => {
     setLoadingSchedules(true)
@@ -105,7 +123,26 @@ export default function PushNotificationModule({ showToast, medicines = [] }) {
     loadToken()
     loadHistory()
     loadSchedules()
+    loadChannelStatus()
   }, [])
+
+  const handleRunScheduler = async () => {
+    setRunningScheduler(true)
+    try {
+      const res = await api.post('/notifications/run-scheduler')
+      const d = res.data || {}
+      sound.playSuccessChime()
+      showToast &&
+        showToast(
+          `✓ Auto-Check complete: ${d.total_sent || 0} alert(s) dispatched (${d.due_reminders_sent || 0} due, ${d.expiry_alerts_sent || 0} expiry, ${d.refill_alerts_sent || 0} refill)`
+        )
+      loadHistory()
+    } catch (err) {
+      showToast && showToast('Failed to run automated reminder check.')
+    } finally {
+      setRunningScheduler(false)
+    }
+  }
 
   // Dynamic scheduled medicines list for Google Calendar sync
   const displayCalendarItems = React.useMemo(() => {
@@ -259,6 +296,51 @@ export default function PushNotificationModule({ showToast, medicines = [] }) {
         </div>
       </div>
 
+      {/* External Gateways & Automated Scheduler Status */}
+      {channelStatus && (
+        <div className="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-2 text-[11px]">
+            <span className="font-extrabold text-slate-700 mr-1">Delivery Gateways:</span>
+            <span className={`px-2.5 py-1 rounded-full font-bold border ${
+              channelStatus.push_enabled
+                ? 'bg-blue-50 text-blue-700 border-blue-200'
+                : 'bg-slate-100 text-slate-500 border-slate-200'
+            }`}>
+              Push / FCM: {channelStatus.fcm_configured ? 'Live FCM' : 'Web Push'}
+            </span>
+            <span className={`px-2.5 py-1 rounded-full font-bold border ${
+              channelStatus.email_enabled
+                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                : 'bg-slate-100 text-slate-500 border-slate-200'
+            }`}>
+              Email: {channelStatus.smtp_configured ? 'SMTP Live' : channelStatus.email_enabled ? 'Enabled (Sandbox)' : 'Off'}
+            </span>
+            <span className={`px-2.5 py-1 rounded-full font-bold border ${
+              channelStatus.sms_enabled
+                ? 'bg-amber-50 text-amber-800 border-amber-200'
+                : 'bg-slate-100 text-slate-500 border-slate-200'
+            }`}>
+              SMS: {channelStatus.twilio_configured ? 'Twilio Live' : channelStatus.sms_enabled ? 'Enabled (Sandbox)' : 'Off'}
+            </span>
+            <span className="px-2.5 py-1 rounded-full font-semibold bg-slate-100 text-slate-600">
+              Quiet Hours: {channelStatus.quiet_hours_start}–{channelStatus.quiet_hours_end}
+            </span>
+            <span className="px-2.5 py-1 rounded-full font-semibold bg-purple-50 text-purple-700">
+              Scheduler: {channelStatus.scheduler_enabled ? 'Active' : 'Paused'}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleRunScheduler}
+            disabled={runningScheduler}
+            className="px-4 py-2 rounded-2xl bg-[#0B1437] hover:bg-slate-800 text-white text-xs font-bold shrink-0 transition-colors"
+          >
+            {runningScheduler ? 'Running Auto-Check...' : '⚡ Run Auto-Check Now (Due + Expiry + Refill)'}
+          </button>
+        </div>
+      )}
+
       {/* Device Registration & Gateway Status */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* Device Token Registration */}
@@ -403,15 +485,15 @@ export default function PushNotificationModule({ showToast, medicines = [] }) {
       <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs space-y-5">
         <div className="border-b border-slate-100 pb-3">
           <h3 className="text-base font-extrabold text-[#0B1437]">
-            Push Notification Dispatcher (4 Alert Types)
+            Notification Dispatcher (5 Alert Types)
           </h3>
           <p className="text-xs text-slate-400 mt-0.5">
-            Select one of the 4 Milestone 2 notification types to simulate real-time push delivery to your device:
+            Select one of the 5 alert types to dispatch across Push, Email, &amp; SMS channels:
           </p>
         </div>
 
-        {/* 4 Notification Type Selector Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        {/* 5 Notification Type Selector Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           {NOTIFICATION_TYPES.map((item) => {
             const isSelected = selectedType === item.type
             const Icon = item.icon

@@ -4,7 +4,12 @@ from fastapi import APIRouter, Depends, HTTPException, status, Query, Response
 from sqlalchemy.orm import Session
 
 from backend.app.core.database import get_db
-from backend.app.api.deps import get_current_user
+from backend.app.api.deps import (
+    get_current_user,
+    get_family_member_header,
+    resolve_family_member,
+    apply_medicine_family_filter,
+)
 from backend.app.models.user import User
 from backend.app.models.caregiver import CaregiverProfile, CaregiverAssignment
 from backend.app.models.medicine import Medicine, MedicineSchedule, DoseLog
@@ -81,16 +86,22 @@ def _verify_target_patient_access(target_patient_id: Optional[int], current_user
 @router.get("", response_model=List[MedicineResponse])
 def get_medicines(
     patient_id: Optional[int] = Query(None, description="Optional target patient ID for caregivers/admins"),
+    family_member_id: Optional[int] = Query(None, description="Optional family member profile ID"),
     disease: Optional[str] = Query(None, description="Filter by disease category or condition"),
     search: Optional[str] = Query(None, description="Search medicines by name"),
     status_filter: Optional[str] = Query("active", description="Filter by status: active, discontinued, or all"),
+    header_family_id: Optional[int] = Depends(get_family_member_header),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     """Retrieve medications for patient with name search, condition, and active/discontinued filters."""
     target_user_id = _verify_target_patient_access(patient_id, current_user, db)
+    member, _ = resolve_family_member(target_user_id, family_member_id if family_member_id is not None else header_family_id, db)
 
-    query = db.query(Medicine).filter(Medicine.user_id == target_user_id)
+    query = apply_medicine_family_filter(
+        db.query(Medicine).filter(Medicine.user_id == target_user_id),
+        member,
+    )
 
     if status_filter == "active":
         query = query.filter(Medicine.is_active == True)
@@ -121,14 +132,21 @@ def get_medicines(
 def create_medicine(
     payload: MedicineCreate,
     patient_id: Optional[int] = Query(None, description="Optional target patient ID for caregivers/admins"),
+    family_member_id: Optional[int] = Query(None, description="Optional family member profile ID"),
+    header_family_id: Optional[int] = Depends(get_family_member_header),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     """Add a new medication and configure initial scheduled dose times."""
     target_user_id = _verify_target_patient_access(patient_id, current_user, db)
+    req_fid = payload.family_member_id if payload.family_member_id is not None else (
+        family_member_id if family_member_id is not None else header_family_id
+    )
+    _, effective_fid = resolve_family_member(target_user_id, req_fid, db)
 
     new_med = Medicine(
         user_id=target_user_id,
+        family_member_id=effective_fid,
         name=payload.name.strip(),
         dosage=payload.dosage.strip(),
         form=payload.form,
@@ -179,15 +197,21 @@ def create_medicine(
 @router.get("/schedules/all", response_model=List[ScheduleDetailResponse])
 def get_all_schedules(
     patient_id: Optional[int] = Query(None, description="Optional target patient ID for caregivers/admins"),
+    family_member_id: Optional[int] = Query(None, description="Optional family member profile ID"),
     period: Optional[str] = Query(None, description="Filter by period: Morning, Afternoon, Evening, Night"),
     is_active_only: bool = Query(True, description="Only return active schedules"),
+    header_family_id: Optional[int] = Depends(get_family_member_header),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     """Retrieve all dosage schedules for a patient with medicine info and time period categorization."""
     target_user_id = _verify_target_patient_access(patient_id, current_user, db)
+    member, _ = resolve_family_member(target_user_id, family_member_id if family_member_id is not None else header_family_id, db)
 
-    med_query = db.query(Medicine).filter(Medicine.user_id == target_user_id)
+    med_query = apply_medicine_family_filter(
+        db.query(Medicine).filter(Medicine.user_id == target_user_id),
+        member,
+    )
     if is_active_only:
         med_query = med_query.filter(Medicine.is_active == True)
     meds = med_query.all()
@@ -236,12 +260,18 @@ def get_all_schedules(
 @router.get("/schedules/export/ical", summary="Export all medication schedules as an iCalendar (.ics) file for Google Calendar")
 def export_schedules_ical(
     patient_id: Optional[int] = Query(None, description="Optional target patient ID for caregivers/admins"),
+    family_member_id: Optional[int] = Query(None, description="Optional family member profile ID"),
+    header_family_id: Optional[int] = Depends(get_family_member_header),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     """Generates an RFC 5545 compliant iCalendar (.ics) feed importable into Google Calendar, Apple Calendar, and Outlook."""
     target_user_id = _verify_target_patient_access(patient_id, current_user, db)
-    meds = db.query(Medicine).filter(Medicine.user_id == target_user_id, Medicine.is_active == True).all()
+    member, _ = resolve_family_member(target_user_id, family_member_id if family_member_id is not None else header_family_id, db)
+    meds = apply_medicine_family_filter(
+        db.query(Medicine).filter(Medicine.user_id == target_user_id, Medicine.is_active == True),
+        member,
+    ).all()
     med_map = {m.id: m for m in meds}
     if not med_map:
         return Response(content="BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//PillSync//EN\r\nEND:VCALENDAR", media_type="text/calendar")
@@ -468,6 +498,8 @@ def delete_schedule(
 @router.get("/reminders/due", response_model=List[DueReminderItem])
 def get_due_reminders(
     patient_id: Optional[int] = Query(None, description="Optional target patient ID"),
+    family_member_id: Optional[int] = Query(None, description="Optional family member profile ID"),
+    header_family_id: Optional[int] = Depends(get_family_member_header),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -476,11 +508,15 @@ def get_due_reminders(
     Avoids duplicate reminders for doses already taken or recorded as missed.
     """
     target_user_id = _verify_target_patient_access(patient_id, current_user, db)
+    member, _ = resolve_family_member(target_user_id, family_member_id if family_member_id is not None else header_family_id, db)
     now_dt = datetime.utcnow()
     today_str = date.today().isoformat()
     now_hm = datetime.now().strftime("%H:%M")
 
-    meds = db.query(Medicine).filter(Medicine.user_id == target_user_id, Medicine.is_active == True).all()
+    meds = apply_medicine_family_filter(
+        db.query(Medicine).filter(Medicine.user_id == target_user_id, Medicine.is_active == True),
+        member,
+    ).all()
     logs = db.query(DoseLog).filter(DoseLog.user_id == target_user_id, DoseLog.log_date == today_str).all()
     log_map = {(log.medicine_id, log.scheduled_time): log for log in logs}
 
@@ -528,17 +564,23 @@ def get_due_reminders(
 @router.get("/timeline/today", response_model=TodaySummaryResponse)
 def get_today_timeline(
     patient_id: Optional[int] = Query(None, description="Optional target patient ID for caregivers/admins"),
+    family_member_id: Optional[int] = Query(None, description="Optional family member profile ID"),
+    header_family_id: Optional[int] = Depends(get_family_member_header),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     """Get live chronological schedule for today with real-time status and adherence metrics."""
     target_user_id = _verify_target_patient_access(patient_id, current_user, db)
+    member, _ = resolve_family_member(target_user_id, family_member_id if family_member_id is not None else header_family_id, db)
 
     today_str = date.today().isoformat()
     now_time = datetime.now()
     now_hm = now_time.strftime("%H:%M")
 
-    meds = db.query(Medicine).filter(Medicine.user_id == target_user_id, Medicine.is_active == True).all()
+    meds = apply_medicine_family_filter(
+        db.query(Medicine).filter(Medicine.user_id == target_user_id, Medicine.is_active == True),
+        member,
+    ).all()
     logs = db.query(DoseLog).filter(DoseLog.user_id == target_user_id, DoseLog.log_date == today_str).all()
     log_map = {(log.medicine_id, log.scheduled_time): log for log in logs}
 
@@ -636,6 +678,8 @@ def get_today_timeline(
 def record_dose_action(
     payload: DoseActionRequest,
     patient_id: Optional[int] = Query(None, description="Optional target patient ID for caregivers/admins"),
+    family_member_id: Optional[int] = Query(None, description="Optional family member profile ID"),
+    header_family_id: Optional[int] = Depends(get_family_member_header),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -711,7 +755,13 @@ def record_dose_action(
 
     db.commit()
 
-    return get_today_timeline(patient_id=target_user_id, current_user=current_user, db=db)
+    return get_today_timeline(
+        patient_id=target_user_id,
+        family_member_id=family_member_id,
+        header_family_id=header_family_id,
+        current_user=current_user,
+        db=db,
+    )
 
 
 # ==============================================================================
@@ -723,11 +773,14 @@ def get_medication_history(
     interval: str = Query("daily", description="Interval filter: daily, weekly, or monthly"),
     action_filter: Optional[str] = Query(None, description="Filter by action: TAKEN, MISSED, SNOOZED, or all"),
     patient_id: Optional[int] = Query(None, description="Optional target patient ID for caregivers/admins"),
+    family_member_id: Optional[int] = Query(None, description="Optional family member profile ID"),
+    header_family_id: Optional[int] = Depends(get_family_member_header),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     """Retrieve dose activity history with Daily, Weekly, and Monthly filters and adherence metrics."""
     target_user_id = _verify_target_patient_access(patient_id, current_user, db)
+    member, _ = resolve_family_member(target_user_id, family_member_id if family_member_id is not None else header_family_id, db)
     today = date.today()
 
     interval_lower = interval.lower().strip()
@@ -741,14 +794,15 @@ def get_medication_history(
     start_date_str = start_d.isoformat()
     end_date_str = today.isoformat()
 
-    query = (
+    query = apply_medicine_family_filter(
         db.query(DoseLog, Medicine)
         .join(Medicine, DoseLog.medicine_id == Medicine.id)
         .filter(
             DoseLog.user_id == target_user_id,
             DoseLog.log_date >= start_date_str,
             DoseLog.log_date <= end_date_str,
-        )
+        ),
+        member,
     )
 
     if action_filter and action_filter.upper() != "ALL":

@@ -70,6 +70,7 @@ class MedicineBase(BaseModel):
 
 class MedicineCreate(MedicineBase):
     schedule_times: List[str] = Field(default=["08:00"], example=["08:00", "20:00"])
+    family_member_id: Optional[int] = None
 
 
 class MedicineUpdate(BaseModel):
@@ -96,6 +97,7 @@ class MedicineRefill(BaseModel):
 class MedicineResponse(MedicineBase):
     id: int
     user_id: int
+    family_member_id: Optional[int] = None
     is_active: bool
     is_low_stock: bool = False
     schedules: List[ScheduleResponse] = []

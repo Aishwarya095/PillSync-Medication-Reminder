@@ -87,3 +87,37 @@ class CaregiverAssignmentCreate(BaseModel):
     caregiver_id: int
     patient_id: int
     notes: Optional[str] = None
+
+
+# Multiple Family Patient Profile Schemas
+class FamilyMemberCreate(BaseModel):
+    full_name: str
+    relationship_label: str = "Family"
+    date_of_birth: Optional[str] = None
+    blood_group: Optional[str] = None
+    emergency_contact: Optional[str] = None
+    allergies_or_notes: Optional[str] = None
+
+
+class FamilyMemberUpdate(BaseModel):
+    full_name: Optional[str] = None
+    relationship_label: Optional[str] = None
+    date_of_birth: Optional[str] = None
+    blood_group: Optional[str] = None
+    emergency_contact: Optional[str] = None
+    allergies_or_notes: Optional[str] = None
+
+
+class FamilyMemberResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    user_id: int
+    full_name: str
+    relationship_label: str
+    date_of_birth: Optional[str] = None
+    blood_group: Optional[str] = None
+    emergency_contact: Optional[str] = None
+    allergies_or_notes: Optional[str] = None
+    is_primary: bool = False
+    created_at: datetime

@@ -3,6 +3,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 
+from backend.app.core.config import settings
 from backend.app.core.database import get_db
 from backend.app.api.deps import get_current_user
 from backend.app.models.user import User
@@ -14,6 +15,13 @@ from backend.app.schemas.notification import (
     NotificationSendRequest,
     NotificationLogResponse,
     NotificationHistoryResponse,
+    ChannelStatusResponse,
+    SchedulerRunResponse,
+)
+from backend.app.services.notification_dispatcher import (
+    dispatch_notification,
+    run_scheduled_checks,
+    _get_system_settings,
 )
 
 router = APIRouter()
@@ -122,25 +130,32 @@ def send_notification(
     db: Session = Depends(get_db),
 ):
     """
-    Trigger a push notification alert (Medicine Reminder, Missed Dose, Snoozed Reminder, Schedule Update).
-    In local/test environments, simulates FCM delivery and logs the notification.
+    Trigger a multi-channel notification alert (Push / Email / SMS) and log delivery history.
+    Supports: Medicine Reminder, Missed Dose, Snoozed Reminder, Schedule Update, Prescription Expiry.
     """
     target_user_id = _resolve_target_user_id(payload.patient_id, current_user, db)
+    target_user = db.query(User).filter(User.id == target_user_id).first() or current_user
 
-    valid_types = {"Medicine Reminder", "Missed Dose", "Snoozed Reminder", "Schedule Update"}
+    valid_types = {
+        "Medicine Reminder",
+        "Missed Dose",
+        "Snoozed Reminder",
+        "Schedule Update",
+        "Prescription Expiry",
+    }
     n_type = payload.notification_type.strip()
     if n_type not in valid_types:
         n_type = "Medicine Reminder"
 
-    log_entry = NotificationLog(
-        user_id=target_user_id,
+    log_entry, _ = dispatch_notification(
+        db,
+        target_user=target_user,
         notification_type=n_type,
         title=payload.title.strip(),
         body=payload.body.strip(),
-        status="DELIVERED",
-        created_at=datetime.utcnow(),
+        requested_channels=payload.channels,
+        bypass_quiet_hours=True,
     )
-    db.add(log_entry)
     db.commit()
     db.refresh(log_entry)
 
@@ -153,6 +168,50 @@ def send_notification(
         status=log_entry.status,
         sent_at=log_entry.created_at,
     )
+
+
+@router.get("/channels/status", response_model=ChannelStatusResponse)
+def get_notification_channels_status(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Report gateway configuration status (FCM, SMTP Email, Twilio SMS) and active admin flags."""
+    cfg = _get_system_settings(db)
+    reg_devices = (
+        db.query(NotificationToken)
+        .filter(NotificationToken.user_id == current_user.id, NotificationToken.is_active == True)
+        .count()
+    )
+    return ChannelStatusResponse(
+        push_enabled=cfg.push_notifications_enabled,
+        email_enabled=cfg.email_reminders_enabled,
+        sms_enabled=cfg.sms_reminders_enabled,
+        caregiver_escalation_enabled=cfg.caregiver_escalation_enabled,
+        fcm_configured=bool(settings.FCM_SERVER_KEY),
+        smtp_configured=bool(settings.SMTP_HOST),
+        twilio_configured=bool(settings.TWILIO_ACCOUNT_SID and settings.TWILIO_AUTH_TOKEN and settings.TWILIO_FROM_NUMBER),
+        registered_devices=reg_devices,
+        default_refill_lead_days=cfg.default_refill_lead_days,
+        quiet_hours_start=cfg.quiet_hours_start,
+        quiet_hours_end=cfg.quiet_hours_end,
+        scheduler_enabled=settings.SCHEDULER_ENABLED,
+    )
+
+
+@router.post("/run-scheduler", response_model=SchedulerRunResponse)
+def trigger_scheduler_checks(
+    patient_id: Optional[int] = Query(None, description="Optional target patient ID"),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Manually run due-dose, prescription-expiry, and low-stock refill checks now."""
+    role = current_user.role.name.upper() if current_user.role else "PATIENT"
+    if role == "ADMIN" and patient_id is None:
+        result = run_scheduled_checks(db, target_user_id=None)
+    else:
+        target_uid = _resolve_target_user_id(patient_id, current_user, db)
+        result = run_scheduled_checks(db, target_user_id=target_uid)
+    return SchedulerRunResponse(**result)
 
 
 @router.get("/history", response_model=NotificationHistoryResponse)
