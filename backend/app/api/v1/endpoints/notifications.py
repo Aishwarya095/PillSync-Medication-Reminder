@@ -7,6 +7,7 @@ from backend.app.core.config import settings
 from backend.app.core.database import get_db
 from backend.app.api.deps import get_current_user
 from backend.app.models.user import User
+from backend.app.models.patient import PatientProfile
 from backend.app.models.caregiver import CaregiverProfile, CaregiverAssignment
 from backend.app.models.notification import NotificationToken, NotificationLog
 from backend.app.schemas.notification import (
@@ -39,11 +40,14 @@ def _resolve_target_user_id(target_id: Optional[int], current_user: User, db: Se
         caregiver_profile = db.query(CaregiverProfile).filter(CaregiverProfile.user_id == current_user.id).first()
         if not caregiver_profile:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Caregiver profile not found")
+
+        prof_by_uid = db.query(PatientProfile).filter(PatientProfile.user_id == target_id).first()
+        candidate_pids = [target_id] + ([prof_by_uid.id] if prof_by_uid and prof_by_uid.id != target_id else [])
         assignment = (
             db.query(CaregiverAssignment)
             .filter(
                 CaregiverAssignment.caregiver_id == caregiver_profile.id,
-                CaregiverAssignment.patient_id == target_id,
+                CaregiverAssignment.patient_id.in_(candidate_pids),
             )
             .first()
         )
@@ -52,7 +56,7 @@ def _resolve_target_user_id(target_id: Optional[int], current_user: User, db: Se
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Not authorized to access notifications for this patient",
             )
-        return target_id
+        return prof_by_uid.user_id if prof_by_uid else (assignment.patient.user_id if assignment.patient else target_id)
 
     raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
 

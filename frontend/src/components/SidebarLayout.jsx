@@ -108,6 +108,7 @@ export default function SidebarLayout({ children, activeSection, onSelectSection
             { id: 'prescriptions', label: 'Prescriptions (AI OCR)', icon: Camera, badge: 'M3' },
             { id: 'refill', label: 'Refill Forecast Engine', icon: Zap, badge: 'M3' },
             { id: 'analytics', label: 'Analytics & Reports', icon: TrendingUp, badge: 'M4' },
+            { id: 'clinical_safety', label: 'Safety, SOS & Care Plans', icon: ShieldAlert, badge: 'M5' },
           ],
         },
         {
@@ -120,7 +121,7 @@ export default function SidebarLayout({ children, activeSection, onSelectSection
         {
           group: 'Curriculum & Progress',
           items: [
-            { id: 'roadmap', label: '8-Week Project Roadmap', icon: TrendingUp, badge: 'M1-M4 Done' },
+            { id: 'roadmap', label: '8-Week Project Roadmap', icon: TrendingUp, badge: 'M1-M5 Done' },
           ],
         },
       ]
@@ -149,6 +150,7 @@ export default function SidebarLayout({ children, activeSection, onSelectSection
             { id: 'prescriptions', label: 'Prescriptions (AI OCR)', icon: Camera, badge: 'M3' },
             { id: 'refill', label: 'Refill Forecast Engine', icon: Zap, badge: 'M3' },
             { id: 'analytics', label: 'Analytics & Reports', icon: TrendingUp, badge: 'M4' },
+            { id: 'clinical_safety', label: 'Care Plans, Safety & SOS', icon: ShieldAlert, badge: 'M5' },
           ],
         },
         {
@@ -161,7 +163,7 @@ export default function SidebarLayout({ children, activeSection, onSelectSection
         {
           group: 'Curriculum & Progress',
           items: [
-            { id: 'roadmap', label: '8-Week Project Roadmap', icon: TrendingUp, badge: 'M1-M4 Done' },
+            { id: 'roadmap', label: '8-Week Project Roadmap', icon: TrendingUp, badge: 'M1-M5 Done' },
           ],
         },
       ]
@@ -180,11 +182,12 @@ export default function SidebarLayout({ children, activeSection, onSelectSection
         ],
       },
       {
-        group: 'AI OCR, Refill & Analytics (M3 & M4)',
+        group: 'AI OCR, Refill & Safety (M3–M5)',
         items: [
           { id: 'prescriptions', label: 'Prescriptions (AI OCR)', icon: Camera, badge: 'M3' },
           { id: 'refill', label: 'Refill Forecast Engine', icon: Zap, badge: 'M3' },
           { id: 'analytics', label: 'Analytics & Reports', icon: TrendingUp, badge: 'M4' },
+          { id: 'clinical_safety', label: 'Safety, SOS & Care Plans', icon: ShieldAlert, badge: 'M5' },
         ],
       },
       {
@@ -204,7 +207,7 @@ export default function SidebarLayout({ children, activeSection, onSelectSection
       {
         group: 'Curriculum & Progress',
         items: [
-          { id: 'roadmap', label: '8-Week Project Roadmap', icon: TrendingUp, badge: 'M1-M4 Done' },
+          { id: 'roadmap', label: '8-Week Project Roadmap', icon: TrendingUp, badge: 'M1-M5 Done' },
         ],
       },
     ]
