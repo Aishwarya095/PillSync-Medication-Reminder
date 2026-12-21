@@ -11,6 +11,7 @@ from backend.app.api.deps import (
     apply_medicine_family_filter,
 )
 from backend.app.models.user import User
+from backend.app.models.patient import PatientProfile
 from backend.app.models.caregiver import CaregiverProfile, CaregiverAssignment
 from backend.app.models.medicine import Medicine, MedicineSchedule, DoseLog
 from backend.app.schemas.medicine import (
@@ -61,11 +62,17 @@ def _verify_target_patient_access(target_patient_id: Optional[int], current_user
         caregiver_profile = db.query(CaregiverProfile).filter(CaregiverProfile.user_id == current_user.id).first()
         if not caregiver_profile:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Caregiver profile not found")
+
+        prof_by_uid = db.query(PatientProfile).filter(PatientProfile.user_id == target_patient_id).first()
+        candidate_profile_ids = [target_patient_id]
+        if prof_by_uid and prof_by_uid.id not in candidate_profile_ids:
+            candidate_profile_ids.append(prof_by_uid.id)
+
         assignment = (
             db.query(CaregiverAssignment)
             .filter(
                 CaregiverAssignment.caregiver_id == caregiver_profile.id,
-                CaregiverAssignment.patient_id == target_patient_id,
+                CaregiverAssignment.patient_id.in_(candidate_profile_ids),
             )
             .first()
         )
@@ -74,6 +81,10 @@ def _verify_target_patient_access(target_patient_id: Optional[int], current_user
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Not authorized to access medications for this patient",
             )
+        if prof_by_uid:
+            return prof_by_uid.user_id
+        if assignment.patient:
+            return assignment.patient.user_id
         return target_patient_id
 
     raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")

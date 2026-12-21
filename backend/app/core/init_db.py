@@ -6,6 +6,7 @@ from backend.app.models.user import User
 from backend.app.models.medicine import Medicine, MedicineSchedule
 import backend.app.models.notification  # Ensure Notification models are registered with Base
 import backend.app.models.ocr  # Ensure PrescriptionScan model is registered with Base
+import backend.app.models.capstone  # Ensure CarePlan & EmergencySOSAlert models are registered
 from backend.app.models.admin_ops import SystemNotificationSettings  # Ensure Admin Ops models registered
 
 

@@ -11,7 +11,8 @@
 | **Milestone 1** *(Weeks 1–2)* | Core Auth, RBAC & Profiles | `bcrypt` password hashing, HS256 **JWT** & **Google OAuth2** Sign-In (`/api/v1/auth/google`), strict `require_role` guards (`PATIENT`, `CAREGIVER`, `ADMIN`), Patient Profiles & Chronic Conditions CRUD, Household **Family Member Profiles** switcher, Caregiver Supervision Portal, and Admin Governance (User Directory, Activate/Suspend toggle, Caregiver-Patient assignment, Global Notification Settings, and **Audit Logs**). |
 | **Milestone 2** *(Weeks 3–4)* | Medication, Scheduling & Reminders | **My Medicines** full CRUD with search, active/discontinued status & disease filters; **Dosage Scheduling** (Morning/Afternoon/Evening/Night) with **Google Calendar** 1-click links & RFC 5545 `.ics` export; **Smart Reminder Modal** (`Taken` stock auto-decrement / `Missed` / `Snooze` + Web Audio alarm); **Multi-Channel Notification Hub** (Web Push/FCM, SMTP Email, Twilio SMS, Prescription Expiry & Automated Background Scheduler); and **Medication History** (Daily/Weekly/Monthly). |
 | **Milestone 3** *(Weeks 5–6)* | AI OCR & Refill Prediction Engine | Client-side **Tesseract.js** + canvas preprocessing + **PyPDF** + optional **Gemini / OpenAI Vision AI** for handwritten cursive prescriptions; Clinical NLP entity extraction (`OD/BD/TID/1-0-1`, dosage, form, meal timing, noisy handwriting candidates) with editable verification drawer & 1-click schedule import; and **AI Refill Forecast Engine** computing adherence-weighted burn rates, depletion dates, and patient/caregiver low-stock escalations. |
-| **Milestone 4** *(Weeks 7–8)* | Analytics, Testing & Containerization | **Adherence Analytics Dashboard** (7-day & 30-day trends, consistency score, streak counter, period & disease-category breakdown, downloadable JSON reports), Admin/Caregiver **Platform Telemetry** (`/api/v1/analytics/platform`), automated **Pytest (42 tests)** + **Vitest / React Testing Library (8 tests)** suites, and production **Docker Compose** (`postgres:16-alpine` + FastAPI + Nginx). |
+| **Milestone 4** *(Weeks 7–8)* | Analytics, Testing & Containerization | **Adherence Analytics Dashboard** (7-day & 30-day trends, consistency score, streak counter, period & disease-category breakdown, downloadable JSON reports), Admin/Caregiver **Platform Telemetry** (`/api/v1/analytics/platform`), automated **Pytest (46 tests)** + **Vitest / React Testing Library (9 tests)** suites, and production **Docker Compose** (`postgres:16-alpine` + FastAPI + Nginx). |
+| **Milestone 5** *(Capstone Innovations)* | Clinical Safety, AI Care Plans, SOS & PDF Reports | **Drug-Drug & Food-Drug Interaction Engine** (polypharmacy risk analysis + candidate check + optional openFDA lookup), **1-Touch Emergency SOS** with GPS coordinates & caregiver escalation, **AI Post-Consultation Care Plan Generator** (consultation notes → patient-friendly schedules, follow-up dates & lifestyle tips with mandatory clinician approval gate & workflow metrics), and **Physician Consultation PDF Report Export**. |
 
 ---
 
@@ -20,11 +21,11 @@
 - **Backend:** Python 3.12+, FastAPI, Pydantic v2, SQLAlchemy 2.0, `psycopg2-binary`, `python-jose`, `bcrypt`, `pypdf`, `httpx`
 - **Frontend:** React 19, Vite 8, React Router 7, Tailwind CSS 4, Axios, Lucide Icons, `tesseract.js`
 - **Database:** PostgreSQL 16 (Docker / production) and SQLite (zero-config local development)
-- **Testing & Containers:** Pytest (`42` tests), Vitest + Testing Library (`8` tests), Docker, Docker Compose, Nginx
+- **Testing & Containers:** Pytest (`46` tests), Vitest + Testing Library (`9` tests), Docker, Docker Compose, Nginx
 
 ---
 
-## Database Schema (15 Relational Tables)
+## Database Schema (17 Relational Tables)
 
 1. **`users`** — Accounts, email, bcrypt hash, active flag, role FK, timestamps.
 2. **`roles`** — `PATIENT`, `CAREGIVER`, `ADMIN` role definitions.
@@ -41,6 +42,8 @@
 13. **`prescription_scans`** — Stored OCR scan metadata, confidence scores, and imported medication counts.
 14. **`system_notification_settings`** — Admin-managed global toggles (Push, Email, SMS, Caregiver Escalation, refill lead days, quiet hours).
 15. **`audit_logs`** — Security & governance trail for registrations, logins, OAuth2 sign-ins, assignments, status changes, and settings updates.
+16. **`care_plans`** — Clinician-reviewed post-consultation care plans (`DRAFT` → `APPROVED_SHARED`), medication schedules, follow-up dates, lifestyle tips, and edit/time-saved telemetry.
+17. **`emergency_sos_alerts`** — One-touch SOS dispatch records with optional GPS location, emergency contact details, and caregiver escalation counts.
 
 ---
 
@@ -117,26 +120,27 @@ All core workflows run out of the box with zero external keys. Configure optiona
 Run the complete backend and frontend test suites and verify the production bundle:
 
 ```powershell
-# Backend test suite (42 tests)
+# Backend test suite (46 tests)
 .\backend\venv\Scripts\pytest -v backend\tests
 
-# Frontend unit & component tests (8 tests)
+# Frontend unit & component tests (9 tests)
 npm --prefix frontend test
 
 # Production bundle build
 npm --prefix frontend run build
 ```
 
-**Verified Test Coverage (`50` automated tests):**
+**Verified Test Coverage (`55` automated tests):**
 - `backend/tests/test_health.py` (`2/2`): API root & health endpoints
 - `backend/tests/test_milestone1.py` (`8/8`): Auth, duplicate registration, RBAC `403` guards, patient profile & condition CRUD, caregiver supervision
 - `backend/tests/test_medicines.py` (`6/6`): Medicine CRUD, filters, refill, timeline dose actions, delete, iCal & Google Calendar export
 - `backend/tests/test_milestone2.py` (`10/10`): Medicine fields, search/filter, discontinue, scheduling CRUD, taken/missed/snooze actions, push notifications, history intervals, unauthorized access protection
 - `backend/tests/test_milestone3_4.py` (`7/7`): Clinical NLP OCR parse, file upload & scan history, schedule import, noisy handwriting candidates, burn-rate refill forecast & alerts, adherence analytics, platform RBAC
+- `backend/tests/test_milestone5_careplans.py` (`4/4`): Drug-Drug & Food-Drug safety engine, Emergency SOS caregiver escalation, clinician-approved AI Care Plan draft/approval/sync workflow, and Physician PDF generation
 - `backend/tests/test_admin_family_docker.py` (`4/4`): Docker Postgres config verification, admin notification settings persistence, user suspension/activation & audit logs, household multi-family profile isolation
 - `backend/tests/test_notifications_scheduler.py` (`2/2`): Multi-channel status, prescription expiry, low-stock refill sweep, and same-day deduplication
 - `backend/tests/test_oauth2.py` (`3/3`): OAuth2 config, Google ID-token verification & user provisioning/reuse, invalid token rejection
-- `frontend/src/test/` (`8/8` across 3 Vitest suites): Family switcher & household CRUD, Admin settings & audit log panel, Notification Hub scheduler & calendar URLs, Prescription OCR key safety & warning banners, and Google OAuth2 modal behavior
+- `frontend/src/test/` (`9/9` across 4 Vitest suites): Family switcher & household CRUD, Admin settings & audit log panel, Notification Hub scheduler & calendar URLs, Prescription OCR key safety & warning banners, Google OAuth2 modal, and Milestone 5 Care Plans / Safety / SOS UI
 
 ---
 

@@ -6,6 +6,7 @@ from backend.app.models.medicine import Medicine, MedicineSchedule, DoseLog
 from backend.app.models.notification import NotificationToken, NotificationLog
 from backend.app.models.ocr import PrescriptionScan
 from backend.app.models.admin_ops import SystemNotificationSettings, AuditLog
+from backend.app.models.capstone import CarePlan, EmergencySOSAlert
 
 __all__ = [
     "Role",
@@ -23,4 +24,6 @@ __all__ = [
     "PrescriptionScan",
     "SystemNotificationSettings",
     "AuditLog",
+    "CarePlan",
+    "EmergencySOSAlert",
 ]

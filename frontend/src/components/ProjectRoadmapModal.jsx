@@ -73,15 +73,16 @@ export default function ProjectRoadmapModal({ isOpen, onClose }) {
     {
       id: 5,
       badge: 'Milestone 5',
-      title: 'Clinical Safety & Doctor Export Reports (Capstone Innovations)',
+      title: 'Clinical Safety, AI Care Plans & Doctor Export Reports (Capstone Innovations)',
       timeline: 'Week 8',
-      status: 'UPCOMING (COMING SOON)',
-      statusColor: 'bg-rose-100 text-rose-800 border-rose-200',
-      description: 'Polypharmacy drug safety checks and comprehensive clinical export tools.',
+      status: 'ACHIEVED',
+      statusColor: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+      description: 'Polypharmacy drug safety checks, 1-touch SOS escalation, AI consultation care plans, and physician PDF export.',
       features: [
-        { name: 'Drug-Drug & Food-Drug Interaction Safety Engine', desc: 'Contraindication alerts against adverse drug combinations using open FDA databases' },
-        { name: 'Emergency SOS & Caregiver Alert System', desc: 'One-touch SOS button sharing patient location and emergency contact info' },
-        { name: 'Physician Consultation PDF Report Generator', desc: 'Exportable clinical summary of medication adherence and conditions for doctor appointments' },
+        { name: 'Drug-Drug & Food-Drug Interaction Safety Engine', desc: 'Contraindication alerts against adverse drug combinations + optional openFDA lookup' },
+        { name: 'Emergency SOS & Caregiver Alert System', desc: 'One-touch SOS button sharing patient GPS location and emergency contact info' },
+        { name: 'Physician Consultation PDF Report Generator', desc: 'Exportable clinical summary PDF of medications, adherence, safety flags, and care plans' },
+        { name: 'AI Post-Consultation Care Plan Generator', desc: 'Converts consultation notes into clinician-approved schedules, follow-up dates, & lifestyle tips' },
       ],
     },
   ]
@@ -168,7 +169,7 @@ export default function ProjectRoadmapModal({ isOpen, onClose }) {
           <div className="flex items-center space-x-2 text-slate-600">
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
             <span>
-              <strong>Milestone 1</strong> is 100% verified and achieved. Upcoming features are scheduled for subsequent sprints.
+              <strong>Milestones 1 – 5</strong> are verified, live, and operational end-to-end.
             </span>
           </div>
           <button

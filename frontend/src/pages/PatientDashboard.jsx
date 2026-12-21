@@ -13,6 +13,7 @@ import RefillForecastModule from '../components/RefillForecastModule'
 import AnalyticsDashboardModule from '../components/AnalyticsDashboardModule'
 import AdminOperationsPanel from '../components/AdminOperationsPanel'
 import FamilyProfilesPanel, { FamilySwitcherBar } from '../components/FamilyProfilesPanel'
+import ClinicalSafetyAndCarePlanModule from '../components/ClinicalSafetyAndCarePlanModule'
 import { 
   Pill, Clock, AlertTriangle, CheckCircle2, Plus, RefreshCw, Trash2, Edit3, 
   Search, ShieldAlert, Sparkles, Volume2, Bell, HeartPulse, User, Phone, 
@@ -655,6 +656,7 @@ export default function PatientDashboard() {
           {activeSection === 'prescriptions' && 'AI Prescription Recognition (OCR) (Milestone 3)'}
           {activeSection === 'refill' && 'AI Refill Prediction Engine (Milestone 3)'}
           {activeSection === 'analytics' && 'Adherence Analytics & Reports (Milestone 4)'}
+          {activeSection === 'clinical_safety' && 'Clinical Safety, Care Plans, SOS & PDF Reports (Milestone 5)'}
           {activeSection === 'roadmap' && '8-Week Project Curriculum Roadmap'}
         </span>
       </div>
@@ -685,14 +687,24 @@ export default function PatientDashboard() {
 
           {/* Milestone 2: Test Interactive Reminder Popup */}
           {role === 'PATIENT' && (
-            <button
-              onClick={triggerTestReminder}
-              className="flex items-center space-x-1.5 px-3.5 py-2 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-md shadow-amber-500/20 transition-all hover:scale-105 active:scale-95"
-              title="Test the 3-Action Medicine Reminder Popup (Taken, Missed, Snooze)"
-            >
-              <Bell className="w-4 h-4 animate-bounce" />
-              <span>🔔 Test Reminder Alert</span>
-            </button>
+            <>
+              <button
+                onClick={() => setActiveSection('clinical_safety')}
+                className="flex items-center space-x-1.5 px-3.5 py-2 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-md shadow-rose-500/20 transition-all"
+                title="Open Drug Safety Engine, Care Plans, Emergency SOS & Doctor PDF Report"
+              >
+                <ShieldAlert className="w-4 h-4" />
+                <span>Safety &amp; SOS</span>
+              </button>
+              <button
+                onClick={triggerTestReminder}
+                className="flex items-center space-x-1.5 px-3.5 py-2 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-md shadow-amber-500/20 transition-all hover:scale-105 active:scale-95"
+                title="Test the 3-Action Medicine Reminder Popup (Taken, Missed, Snooze)"
+              >
+                <Bell className="w-4 h-4 animate-bounce" />
+                <span>🔔 Test Reminder Alert</span>
+              </button>
+            </>
           )}
 
           {activeSection === 'tracker' && role === 'PATIENT' && (
@@ -1939,6 +1951,18 @@ export default function PatientDashboard() {
       )}
 
       {/* ========================================================= */}
+      {/* SECTION 7B: MILESTONE 5 - SAFETY, SOS, PDF & CARE PLANS   */}
+      {/* ========================================================= */}
+      {activeSection === 'clinical_safety' && (
+        <ClinicalSafetyAndCarePlanModule
+          key={`safety-${role}-${activeFamilyId || 'self'}`}
+          role={role}
+          onRefresh={loadPatientData}
+          showToast={showToast}
+        />
+      )}
+
+      {/* ========================================================= */}
       {/* SECTION 8: 8-WEEK CURRICULUM ROADMAP                      */}
       {/* ========================================================= */}
       {activeSection === 'roadmap' && (
@@ -1946,11 +1970,11 @@ export default function PatientDashboard() {
           <div className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-sm">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-lg font-bold text-[#0B1437]">PillSync 8-Week Agile Curriculum & Milestones</h2>
-                <p className="text-xs text-slate-400">Structured development trajectory across all 4 project milestones</p>
+                <h2 className="text-lg font-bold text-[#0B1437]">PillSync 8-Week Agile Curriculum &amp; Milestones</h2>
+                <p className="text-xs text-slate-400">Structured development trajectory across all 5 project milestones</p>
               </div>
               <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
-                Milestones 1 – 4 Completed ✓
+                Milestones 1 – 5 Completed ✓
               </span>
             </div>
           </div>
@@ -1997,6 +2021,18 @@ export default function PatientDashboard() {
               <h3 className="font-extrabold text-sm text-slate-900">Milestone 4: Analytics, Testing & Deployment</h3>
               <p className="text-xs text-slate-500">
                 7-Day & 30-Day Adherence charts, time-of-day & disease-category analytics, Docker + Compose containers, GitHub Actions CI, and comprehensive pytest validation.
+              </p>
+              <div className="text-xs font-bold text-emerald-600 flex items-center space-x-1 pt-2 border-t border-slate-100">
+                <CheckCircle2 className="w-4 h-4" />
+                <span>Verified in Current System</span>
+              </div>
+            </div>
+
+            <div className="bg-white p-5 rounded-3xl border-2 border-emerald-500 shadow-md space-y-2 md:col-span-2">
+              <span className="text-[10px] uppercase font-bold text-emerald-600">Week 8 Capstone Innovations • 100% Achieved</span>
+              <h3 className="font-extrabold text-sm text-slate-900">Milestone 5: Clinical Safety, AI Care Plans, SOS &amp; Physician PDF Reports</h3>
+              <p className="text-xs text-slate-500">
+                Drug-Drug &amp; Food-Drug interaction engine, 1-touch Emergency SOS caregiver escalation, clinician-approved AI Post-Consultation Care Plan Generator, and Physician PDF Report export.
               </p>
               <div className="text-xs font-bold text-emerald-600 flex items-center space-x-1 pt-2 border-t border-slate-100">
                 <CheckCircle2 className="w-4 h-4" />
