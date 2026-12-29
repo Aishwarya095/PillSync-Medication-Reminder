@@ -4,7 +4,8 @@
     "backend": {
       "root": ".",
       "framework": "fastapi",
-      "entrypoint": "api.index:app"
+      "entrypoint": "api/index.py",
+      "buildCommand": "pip install -r requirements.txt"
     },
     "frontend": {
       "root": "frontend",
