@@ -14,7 +14,7 @@ def normalize_database_url(raw_url: str) -> str:
 
 
 _default_sqlite = "sqlite:////tmp/pillsync.db" if os.getenv("VERCEL") else "sqlite:///./pillsync.db"
-_raw_db_url = os.getenv("DATABASE_URL") or _default_sqlite
+_raw_db_url = os.getenv("DATABASE_URL") or os.getenv("POSTGRES_URL") or _default_sqlite
 _extra_origins = [
     o.strip().rstrip("/")
     for o in (os.getenv("ALLOWED_ORIGINS", "") + "," + os.getenv("FRONTEND_URL", "")).split(",")
