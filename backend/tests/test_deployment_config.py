@@ -23,5 +23,10 @@ def test_02_vercel_and_render_deployment_files_valid():
     assert (root / "frontend" / "vercel.json").exists()
 
     vercel_cfg = json.loads((root / "vercel.json").read_text(encoding="utf-8"))
-    assert vercel_cfg["outputDirectory"] == "frontend/dist"
-    assert any(r["destination"] == "/api/index.py" for r in vercel_cfg["rewrites"])
+    # Services mode validation
+    for invalid_top_key in ("buildCommand", "outputDirectory", "framework", "installCommand"):
+        assert invalid_top_key not in vercel_cfg
+    assert "backend" in vercel_cfg["services"]
+    assert "frontend" in vercel_cfg["services"]
+    assert vercel_cfg["rewrites"][0]["destination"] == {"service": "backend"}
+    assert vercel_cfg["rewrites"][-1]["destination"] == {"service": "frontend"}

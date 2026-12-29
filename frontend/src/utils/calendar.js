@@ -14,6 +14,11 @@ export function buildGoogleCalendarUrl({
 }) {
   const cleanTitle = `💊 PillSync Reminder: ${medicineName} (${dosage || '1 dose'})`
   
+  const appOrigin =
+    typeof window !== 'undefined' && window.location?.origin
+      ? window.location.origin
+      : 'http://127.0.0.1:5173'
+
   const cleanDetails = [
     `🏥 PillSync Medication Reminder Platform`,
     `Medicine: ${medicineName}`,
@@ -22,7 +27,7 @@ export function buildGoogleCalendarUrl({
     mealRelation ? `Meal Relation: ${mealRelation} food` : null,
     instructions ? `Instructions: ${instructions}` : 'Take with water as prescribed.',
     `Frequency: ${frequency}`,
-    `\nLog your dose on PillSync: http://127.0.0.1:5173/patient`,
+    `\nLog your dose on PillSync: ${appOrigin}/patient`,
   ].filter(Boolean).join('\n')
 
   // Generate event date for today with scheduled time
