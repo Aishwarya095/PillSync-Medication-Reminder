@@ -86,6 +86,11 @@ docker compose up --build
 - **Backend API:** `http://localhost:8000`
 - **PostgreSQL:** `localhost:5432` (`pillsync` / `pillsync`)
 
+### Option C: Deploy to Vercel (Full-Stack or Frontend + Render)
+
+- **Full-Stack on Vercel:** Import the repository root (`vercel.json` + `api/index.py` + `requirements.txt` are pre-configured) and optionally set `DATABASE_URL` (e.g., Neon/Supabase/Render PostgreSQL) + `SECRET_KEY` in **Project Settings → Environment Variables**.
+- **Split Cloud Architecture (Recommended for Persistent Background Scheduler):** Deploy Backend + Managed PostgreSQL via **`render.yaml`** on Render, and deploy **`frontend/`** (`frontend/vercel.json`) on Vercel with `VITE_API_BASE_URL=https://<your-render-api>.onrender.com`.
+
 ---
 
 ## Optional Environment Configuration (`.env`)
@@ -120,17 +125,17 @@ All core workflows run out of the box with zero external keys. Configure optiona
 Run the complete backend and frontend test suites and verify the production bundle:
 
 ```powershell
-# Backend test suite (46 tests)
+# Backend test suite (48 tests)
 .\backend\venv\Scripts\pytest -v backend\tests
 
-# Frontend unit & component tests (9 tests)
+# Frontend unit & component tests (11 tests)
 npm --prefix frontend test
 
 # Production bundle build
 npm --prefix frontend run build
 ```
 
-**Verified Test Coverage (`55` automated tests):**
+**Verified Test Coverage (`59` automated tests):**
 - `backend/tests/test_health.py` (`2/2`): API root & health endpoints
 - `backend/tests/test_milestone1.py` (`8/8`): Auth, duplicate registration, RBAC `403` guards, patient profile & condition CRUD, caregiver supervision
 - `backend/tests/test_medicines.py` (`6/6`): Medicine CRUD, filters, refill, timeline dose actions, delete, iCal & Google Calendar export
@@ -138,9 +143,10 @@ npm --prefix frontend run build
 - `backend/tests/test_milestone3_4.py` (`7/7`): Clinical NLP OCR parse, file upload & scan history, schedule import, noisy handwriting candidates, burn-rate refill forecast & alerts, adherence analytics, platform RBAC
 - `backend/tests/test_milestone5_careplans.py` (`4/4`): Drug-Drug & Food-Drug safety engine, Emergency SOS caregiver escalation, clinician-approved AI Care Plan draft/approval/sync workflow, and Physician PDF generation
 - `backend/tests/test_admin_family_docker.py` (`4/4`): Docker Postgres config verification, admin notification settings persistence, user suspension/activation & audit logs, household multi-family profile isolation
+- `backend/tests/test_deployment_config.py` (`2/2`): Cloud Postgres URL normalization & Vercel/Render deployment config checks
 - `backend/tests/test_notifications_scheduler.py` (`2/2`): Multi-channel status, prescription expiry, low-stock refill sweep, and same-day deduplication
 - `backend/tests/test_oauth2.py` (`3/3`): OAuth2 config, Google ID-token verification & user provisioning/reuse, invalid token rejection
-- `frontend/src/test/` (`9/9` across 4 Vitest suites): Family switcher & household CRUD, Admin settings & audit log panel, Notification Hub scheduler & calendar URLs, Prescription OCR key safety & warning banners, Google OAuth2 modal, and Milestone 5 Care Plans / Safety / SOS UI
+- `frontend/src/test/` (`11/11` across 5 Vitest suites): Family switcher & household CRUD, Admin settings & audit log panel, Notification Hub scheduler & calendar URLs, Prescription OCR key safety & warning banners, Google OAuth2 modal, Milestone 5 Care Plans / Safety / SOS UI, and Vercel API base URL resolver
 
 ---
 

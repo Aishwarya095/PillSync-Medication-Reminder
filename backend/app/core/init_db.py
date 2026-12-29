@@ -1,8 +1,11 @@
 from sqlalchemy import inspect, text
 from sqlalchemy.orm import Session
 from backend.app.core.database import Base, engine, SessionLocal
+from backend.app.core.security import hash_password
 from backend.app.models.role import Role
 from backend.app.models.user import User
+from backend.app.models.patient import PatientProfile, HealthCondition
+from backend.app.models.caregiver import CaregiverProfile, CaregiverAssignment
 from backend.app.models.medicine import Medicine, MedicineSchedule
 import backend.app.models.notification  # Ensure Notification models are registered with Base
 import backend.app.models.ocr  # Ensure PrescriptionScan model is registered with Base
@@ -84,6 +87,76 @@ def init_db(db: Session = None) -> None:
             db.add(SystemNotificationSettings(updated_by_email="system@pillsync.local"))
 
         db.commit()
+
+        # Seed default demo accounts on fresh cloud/local databases so 1-Click Login works immediately
+        role_map = {r.name: r.id for r in db.query(Role).all()}
+        demo_accounts = [
+            ("anu@gmail.com", "Password123!", "PATIENT"),
+            ("bob_caregiver@example.com", "CaregiverPassword123!", "CAREGIVER"),
+            ("admin_system@example.com", "AdminPassword123!", "ADMIN"),
+        ]
+        demo_users = {}
+        for email, raw_pw, rname in demo_accounts:
+            u = db.query(User).filter(User.email == email).first()
+            if not u and rname in role_map:
+                u = User(
+                    email=email,
+                    hashed_password=hash_password(raw_pw),
+                    role_id=role_map[rname],
+                    is_active=True,
+                )
+                db.add(u)
+                db.flush()
+                if rname == "PATIENT":
+                    prof = PatientProfile(
+                        user_id=u.id,
+                        full_name="Suvashini",
+                        contact_number="+91 9876543210",
+                        emergency_contact="+91 9123456789",
+                        blood_group="O+",
+                    )
+                    db.add(prof)
+                    db.flush()
+                    db.add(HealthCondition(patient_id=prof.id, condition_name="Type 2 Diabetes", severity="Moderate"))
+                    db.add(HealthCondition(patient_id=prof.id, condition_name="Hypertension", severity="Mild"))
+                elif rname == "CAREGIVER":
+                    db.add(
+                        CaregiverProfile(
+                            user_id=u.id,
+                            full_name="Bob Caregiver",
+                            contact_number="+91 9800011223",
+                            qualification="Registered Nurse (BSN)",
+                            relationship_type="Primary Caregiver",
+                        )
+                    )
+            if u:
+                demo_users[rname] = u
+
+        db.commit()
+
+        # Ensure default caregiver supervision assignment exists between Bob and Anu
+        if "CAREGIVER" in demo_users and "PATIENT" in demo_users:
+            cg_prof = db.query(CaregiverProfile).filter(CaregiverProfile.user_id == demo_users["CAREGIVER"].id).first()
+            pat_prof = db.query(PatientProfile).filter(PatientProfile.user_id == demo_users["PATIENT"].id).first()
+            if cg_prof and pat_prof:
+                has_assign = (
+                    db.query(CaregiverAssignment)
+                    .filter(
+                        CaregiverAssignment.caregiver_id == cg_prof.id,
+                        CaregiverAssignment.patient_id == pat_prof.id,
+                    )
+                    .first()
+                )
+                if not has_assign:
+                    db.add(
+                        CaregiverAssignment(
+                            caregiver_id=cg_prof.id,
+                            patient_id=pat_prof.id,
+                            status="ACTIVE",
+                            notes="Primary caregiver supervision",
+                        )
+                    )
+                    db.commit()
 
         # Seed starter medications for existing demo patient accounts if empty
         patient_users = db.query(User).join(Role).filter(Role.name == "PATIENT").all()
