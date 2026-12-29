@@ -1,4 +1,5 @@
 from sqlalchemy import inspect, text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from backend.app.core.database import Base, engine, SessionLocal
 from backend.app.core.security import hash_password
@@ -245,6 +246,11 @@ def init_db(db: Session = None) -> None:
 
                 db.commit()
 
+    except IntegrityError:
+        db.rollback()
+    except Exception as exc:
+        db.rollback()
+        print(f"Init DB notice: {exc}")
     finally:
         if close_session:
             db.close()
