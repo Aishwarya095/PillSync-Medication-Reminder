@@ -1,5 +1,6 @@
 import React from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { SpeedInsights } from '@vercel/speed-insights/react'
 import { AuthProvider } from './context/AuthContext'
 import PatientDashboard from './pages/PatientDashboard'
 
@@ -17,6 +18,7 @@ export default function App() {
           <Route path="/admin" element={<PatientDashboard />} />
           <Route path="*" element={<Navigate to="/patient" replace />} />
         </Routes>
+        <SpeedInsights />
       </AuthProvider>
     </BrowserRouter>
   )
