@@ -3,13 +3,32 @@ from typing import List
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+def normalize_database_url(raw_url: str) -> str:
+    """Ensure Render/Neon/Heroku postgres:// URLs use SQLAlchemy 2.0 postgresql+psycopg2:// dialect."""
+    url = (raw_url or "").strip()
+    if url.startswith("postgres://"):
+        return "postgresql+psycopg2://" + url[len("postgres://"):]
+    if url.startswith("postgresql://"):
+        return "postgresql+psycopg2://" + url[len("postgresql://"):]
+    return url
+
+
+_default_sqlite = "sqlite:////tmp/pillsync.db" if os.getenv("VERCEL") else "sqlite:///./pillsync.db"
+_raw_db_url = os.getenv("DATABASE_URL") or _default_sqlite
+_extra_origins = [
+    o.strip().rstrip("/")
+    for o in (os.getenv("ALLOWED_ORIGINS", "") + "," + os.getenv("FRONTEND_URL", "")).split(",")
+    if o.strip()
+]
+
+
 class Settings(BaseSettings):
     PROJECT_NAME: str = "PillSync API"
     VERSION: str = "1.0.0"
     API_V1_STR: str = "/api/v1"
     
-    # Database: Default to SQLite for seamless local dev; supports PostgreSQL via DATABASE_URL
-    DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite:///./pillsync.db")
+    # Database: Default to SQLite for local dev (/tmp on Vercel); supports PostgreSQL via DATABASE_URL
+    DATABASE_URL: str = normalize_database_url(_raw_db_url)
 
     # Optional AI Vision Keys for Cursive Handwriting Prescription OCR
     GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
@@ -29,8 +48,11 @@ class Settings(BaseSettings):
 
     FCM_SERVER_KEY: str = os.getenv("FCM_SERVER_KEY", "")
 
-    # Background Reminder & Expiry Scheduler
-    SCHEDULER_ENABLED: bool = os.getenv("SCHEDULER_ENABLED", "true").lower() == "true"
+    # Background Reminder & Expiry Scheduler (disabled automatically on serverless Vercel runtime)
+    SCHEDULER_ENABLED: bool = os.getenv(
+        "SCHEDULER_ENABLED",
+        "false" if os.getenv("VERCEL") else "true",
+    ).lower() == "true"
     SCHEDULER_INTERVAL_SECONDS: int = int(os.getenv("SCHEDULER_INTERVAL_SECONDS", "60"))
 
     # Google OAuth2 Sign-In
@@ -47,6 +69,7 @@ class Settings(BaseSettings):
         "http://localhost:5173",
         "http://127.0.0.1:5173",
         "http://127.0.0.1:3000",
+        *_extra_origins,
     ]
 
     model_config = SettingsConfigDict(
