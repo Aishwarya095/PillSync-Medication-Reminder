@@ -275,7 +275,7 @@ export default function PushNotificationModule({ showToast, medicines = [] }) {
           <div>
             <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-white/10 text-sky-200 text-[11px] font-semibold mb-2 backdrop-blur-md border border-white/15">
               <Bell className="w-3.5 h-3.5 text-sky-300" />
-              <span>Milestone 2 • Step 4: Push Notification System</span>
+              <span>Smart Push Notifications & Alerts</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">Push Notification Hub</h2>
             <p className="text-xs sm:text-sm text-sky-100/90 mt-1 max-w-xl">

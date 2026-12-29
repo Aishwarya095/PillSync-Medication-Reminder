@@ -45,7 +45,7 @@ export default function ModuleWireframe({ activeRole }) {
           </p>
         </div>
         <div className="inline-flex items-center space-x-1.5 px-3 py-1 bg-blue-50 border border-blue-200 text-blue-700 text-xs font-semibold rounded-full">
-          <span>Sprint 1 • Target 1 Active</span>
+          <span>Clinical Workflow Preview</span>
         </div>
       </div>
 
@@ -94,7 +94,7 @@ export default function ModuleWireframe({ activeRole }) {
 
               <div className="mt-4 pt-3 border-t border-slate-100 text-[11px] text-slate-400 flex items-center justify-between">
                 <span>Architecture Layer: REST API</span>
-                <span className="text-blue-600 font-medium">Ready for Sprint 2</span>
+                <span className="text-blue-600 font-medium">Production Ready</span>
               </div>
             </div>
           )

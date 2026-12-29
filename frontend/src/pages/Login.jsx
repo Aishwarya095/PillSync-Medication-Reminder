@@ -106,7 +106,7 @@ export default function Login() {
           <div className="space-y-3">
             <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-blue-100 text-blue-800 text-xs font-bold">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span>Milestone 1 Achieved • Intelligent Health Platform</span>
+              <span>Intelligent Clinical Health Platform</span>
             </div>
             
             <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
@@ -127,7 +127,7 @@ export default function Login() {
                   <ShieldCheck className="w-4 h-4" />
                 </div>
                 <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">
-                  Achieved ✓
+                  Role-Based Auth
                 </span>
               </div>
               <div className="font-bold text-xs text-slate-800">Role-Based Access & Profiles</div>
@@ -159,7 +159,7 @@ export default function Login() {
                   <Camera className="w-4 h-4" />
                 </div>
                 <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-purple-100 text-purple-800">
-                  Sprint 3 Upcoming
+                  AI Vision Active
                 </span>
               </div>
               <div className="font-bold text-xs text-slate-800">AI Prescription Scanner (OCR)</div>
@@ -175,7 +175,7 @@ export default function Login() {
                   <TrendingUp className="w-4 h-4" />
                 </div>
                 <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-100 text-amber-800">
-                  Sprint 4 Upcoming
+                  Smart Forecasting
                 </span>
               </div>
               <div className="font-bold text-xs text-slate-800">Smart Refill Forecasting</div>

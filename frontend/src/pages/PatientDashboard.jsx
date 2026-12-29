@@ -645,19 +645,18 @@ export default function PatientDashboard() {
         <span>/</span>
         <span className="text-slate-600 font-semibold capitalize">
           {activeSection === 'tracker' && 'Live Intake Tracker'}
-          {activeSection === 'my_medicines' && 'My Medicines Cabinet (Milestone 2)'}
-          {activeSection === 'schedules' && 'Dosage Scheduling Module (Milestone 2)'}
-          {activeSection === 'history' && 'Medication History Tracking (Milestone 2)'}
-          {activeSection === 'notifications' && 'Push Notification Hub (Milestone 2)'}
+          {activeSection === 'my_medicines' && 'My Medicines Cabinet'}
+          {activeSection === 'schedules' && 'Dosage Schedules'}
+          {activeSection === 'history' && 'Medication History'}
+          {activeSection === 'notifications' && 'Push Notifications'}
           {activeSection === 'vitals' && 'Test Reports & Vitals'}
-          {activeSection === 'patient_profile' && 'Patient Profile & Chronic Conditions (Milestone 1)'}
-          {activeSection === 'caregiver_portal' && 'Caregiver Supervision Portal (Milestone 1)'}
-          {activeSection === 'admin_portal' && 'Admin User Management Console (Milestone 1)'}
-          {activeSection === 'prescriptions' && 'AI Prescription Recognition (OCR) (Milestone 3)'}
-          {activeSection === 'refill' && 'AI Refill Prediction Engine (Milestone 3)'}
-          {activeSection === 'analytics' && 'Adherence Analytics & Reports (Milestone 4)'}
-          {activeSection === 'clinical_safety' && 'Clinical Safety, Care Plans, SOS & PDF Reports (Milestone 5)'}
-          {activeSection === 'roadmap' && '8-Week Project Curriculum Roadmap'}
+          {activeSection === 'patient_profile' && 'Patient Profile & Chronic Conditions'}
+          {activeSection === 'caregiver_portal' && 'Caregiver Supervision Portal'}
+          {activeSection === 'admin_portal' && 'Admin User Management Console'}
+          {activeSection === 'prescriptions' && 'AI Prescription Recognition (OCR)'}
+          {activeSection === 'refill' && 'AI Refill Prediction Engine'}
+          {activeSection === 'analytics' && 'Adherence Analytics & Reports'}
+          {activeSection === 'clinical_safety' && 'Clinical Safety, Care Plans, SOS & PDF Reports'}
         </span>
       </div>
 
@@ -870,7 +869,7 @@ export default function PatientDashboard() {
               <div className="flex items-end justify-between">
                 <div className="flex items-center space-x-1.5 text-[11px] text-slate-200 font-medium">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Milestone 1 Completed ✓</span>
+                  <span>Care Plan On Track ✓</span>
                 </div>
                 <div className="w-11 h-11 rounded-full border-3 border-white/30 border-t-emerald-400 flex items-center justify-center font-bold text-xs text-emerald-300">
                   100%
@@ -1024,7 +1023,7 @@ export default function PatientDashboard() {
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-sm font-bold text-slate-800">Weight & Vitals</span>
                     <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                      M3 & M4 Live ✓
+                      Live Sync ✓
                     </span>
                   </div>
 
@@ -1298,7 +1297,7 @@ export default function PatientDashboard() {
               <div>
                 <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-white/10 text-blue-100 text-[11px] font-semibold mb-2 backdrop-blur-md border border-white/15">
                   <ShieldCheck className="w-3.5 h-3.5 text-blue-300" />
-                  <span>Milestone 1 Core Feature: Patient & Medical Profile</span>
+                  <span>Patient &amp; Medical Profile</span>
                 </div>
                 <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
                   {patientProfile?.full_name || 'Patient Medical Record'}
@@ -1505,7 +1504,7 @@ export default function PatientDashboard() {
               <div>
                 <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-white/10 text-emerald-100 text-[11px] font-semibold mb-2 backdrop-blur-md border border-white/15">
                   <HeartHandshake className="w-3.5 h-3.5 text-emerald-300" />
-                  <span>Milestone 1 Core Feature: Caregiver Supervision</span>
+                  <span>Caregiver Supervision</span>
                 </div>
                 <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
                   Caregiver Supervision Console
@@ -1707,7 +1706,7 @@ export default function PatientDashboard() {
               <div>
                 <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-white/10 text-purple-100 text-[11px] font-semibold mb-2 backdrop-blur-md border border-white/15">
                   <ShieldCheck className="w-3.5 h-3.5 text-purple-300" />
-                  <span>Milestone 1 Core Feature: Role-Based Access Control (RBAC) & User Management</span>
+                  <span>Role-Based Access Control (RBAC) &amp; User Management</span>
                 </div>
                 <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
                   Administrator Control Console
@@ -1960,87 +1959,6 @@ export default function PatientDashboard() {
           onRefresh={loadPatientData}
           showToast={showToast}
         />
-      )}
-
-      {/* ========================================================= */}
-      {/* SECTION 8: 8-WEEK CURRICULUM ROADMAP                      */}
-      {/* ========================================================= */}
-      {activeSection === 'roadmap' && (
-        <div className="space-y-6">
-          <div className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-sm">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-lg font-bold text-[#0B1437]">PillSync 8-Week Agile Curriculum &amp; Milestones</h2>
-                <p className="text-xs text-slate-400">Structured development trajectory across all 5 project milestones</p>
-              </div>
-              <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
-                Milestones 1 – 5 Completed ✓
-              </span>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-4">
-            <div className="bg-white p-5 rounded-3xl border-2 border-emerald-500 shadow-md space-y-2 relative">
-              <span className="text-[10px] uppercase font-bold text-emerald-600">Weeks 1 & 2 • 100% Achieved</span>
-              <h3 className="font-extrabold text-sm text-slate-900">Milestone 1: Project Setup & Authentication</h3>
-              <p className="text-xs text-slate-500">
-                FastAPI REST backend, SQLAlchemy models, JWT Authentication, RBAC (Patient, Caregiver, Admin), Profile management, and Health conditions.
-              </p>
-              <div className="text-xs font-bold text-emerald-600 flex items-center space-x-1 pt-2 border-t border-slate-100">
-                <CheckCircle2 className="w-4 h-4" />
-                <span>Verified in Current System</span>
-              </div>
-            </div>
-
-            <div className="bg-white p-5 rounded-3xl border-2 border-emerald-500 shadow-md space-y-2">
-              <span className="text-[10px] uppercase font-bold text-emerald-600">Weeks 3 & 4 • 100% Achieved</span>
-              <h3 className="font-extrabold text-sm text-slate-900">Milestone 2: Medication Scheduling & Reminders</h3>
-              <p className="text-xs text-slate-500">
-                My Medicines CRUD, Morning/Afternoon/Night schedules, 3-action reminder alerts, Web Audio chimes, Google Calendar & Push notifications, and History logs.
-              </p>
-              <div className="text-xs font-bold text-emerald-600 flex items-center space-x-1 pt-2 border-t border-slate-100">
-                <CheckCircle2 className="w-4 h-4" />
-                <span>Verified in Current System</span>
-              </div>
-            </div>
-
-            <div className="bg-white p-5 rounded-3xl border-2 border-emerald-500 shadow-md space-y-2">
-              <span className="text-[10px] uppercase font-bold text-emerald-600">Weeks 5 & 6 • 100% Achieved</span>
-              <h3 className="font-extrabold text-sm text-slate-900">Milestone 3: AI Prescription OCR & Refill Prediction</h3>
-              <p className="text-xs text-slate-500">
-                Tesseract.js + PyPDF prescription OCR, Clinical NLP entity extraction, auto-scheduling import, burn-rate depletion prediction, and low-stock refill notifications.
-              </p>
-              <div className="text-xs font-bold text-emerald-600 flex items-center space-x-1 pt-2 border-t border-slate-100">
-                <CheckCircle2 className="w-4 h-4" />
-                <span>Verified in Current System</span>
-              </div>
-            </div>
-
-            <div className="bg-white p-5 rounded-3xl border-2 border-emerald-500 shadow-md space-y-2">
-              <span className="text-[10px] uppercase font-bold text-emerald-600">Weeks 7 & 8 • 100% Achieved</span>
-              <h3 className="font-extrabold text-sm text-slate-900">Milestone 4: Analytics, Testing & Deployment</h3>
-              <p className="text-xs text-slate-500">
-                7-Day & 30-Day Adherence charts, time-of-day & disease-category analytics, Docker + Compose containers, GitHub Actions CI, and comprehensive pytest validation.
-              </p>
-              <div className="text-xs font-bold text-emerald-600 flex items-center space-x-1 pt-2 border-t border-slate-100">
-                <CheckCircle2 className="w-4 h-4" />
-                <span>Verified in Current System</span>
-              </div>
-            </div>
-
-            <div className="bg-white p-5 rounded-3xl border-2 border-emerald-500 shadow-md space-y-2 md:col-span-2">
-              <span className="text-[10px] uppercase font-bold text-emerald-600">Week 8 Capstone Innovations • 100% Achieved</span>
-              <h3 className="font-extrabold text-sm text-slate-900">Milestone 5: Clinical Safety, AI Care Plans, SOS &amp; Physician PDF Reports</h3>
-              <p className="text-xs text-slate-500">
-                Drug-Drug &amp; Food-Drug interaction engine, 1-touch Emergency SOS caregiver escalation, clinician-approved AI Post-Consultation Care Plan Generator, and Physician PDF Report export.
-              </p>
-              <div className="text-xs font-bold text-emerald-600 flex items-center space-x-1 pt-2 border-t border-slate-100">
-                <CheckCircle2 className="w-4 h-4" />
-                <span>Verified in Current System</span>
-              </div>
-            </div>
-          </div>
-        </div>
       )}
 
       {/* ========================================================= */}

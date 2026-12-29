@@ -1,12 +1,10 @@
-import React, { useState } from 'react'
+import React from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { Pill, LogOut, User, Shield, Activity, UserCheck, ShieldCheck, Sparkles, Map } from 'lucide-react'
-import ProjectRoadmapModal from './ProjectRoadmapModal'
+import { Pill, LogOut, User, Shield, Activity, UserCheck, ShieldCheck } from 'lucide-react'
 
 export default function Navbar() {
   const { user, isAuthenticated, logout } = useAuth()
-  const [isRoadmapOpen, setIsRoadmapOpen] = useState(false)
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -44,9 +42,6 @@ export default function Navbar() {
             <div>
               <div className="flex items-center space-x-2">
                 <span className="font-bold text-xl text-slate-900 tracking-tight">PillSync</span>
-                <span className="text-[10px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 px-2.5 py-0.5 rounded-full border border-emerald-200 flex items-center space-x-1">
-                  <span>Milestone 1 ✓</span>
-                </span>
               </div>
               <p className="text-[11px] text-slate-400 hidden sm:block">Intelligent Medication Tracking Platform</p>
             </div>
@@ -54,16 +49,6 @@ export default function Navbar() {
 
           {/* Navigation & User Status */}
           <div className="flex items-center space-x-2.5 sm:space-x-3">
-            {/* Feature Directory / Roadmap Button */}
-            <button
-              onClick={() => setIsRoadmapOpen(true)}
-              className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200/80 hover:border-blue-300 text-blue-700 hover:text-blue-800 text-xs font-semibold shadow-xs transition-all"
-              title="View full project feature roadmap"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-blue-600" />
-              <span className="hidden sm:inline">Project Roadmap & Features</span>
-              <span className="sm:hidden">Roadmap</span>
-            </button>
 
             {isAuthenticated ? (
               <div className="flex items-center space-x-2 sm:space-x-3">
@@ -129,9 +114,6 @@ export default function Navbar() {
           </div>
         </div>
       </header>
-
-      {/* Project Roadmap Modal */}
-      <ProjectRoadmapModal isOpen={isRoadmapOpen} onClose={() => setIsRoadmapOpen(false)} />
     </>
   )
 }
