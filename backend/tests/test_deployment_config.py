@@ -9,6 +9,12 @@ def test_01_normalize_database_url_for_cloud_postgres():
         == "postgresql+psycopg2://user:pass@host:5432/db"
     )
     assert (
+        normalize_database_url(
+            "postgres://user:pass@ep.neon.tech/neondb?sslmode=require&channel_binding=require"
+        )
+        == "postgresql+psycopg2://user:pass@ep.neon.tech/neondb?sslmode=require"
+    )
+    assert (
         normalize_database_url("postgresql://user:pass@host:5432/db")
         == "postgresql+psycopg2://user:pass@host:5432/db"
     )

@@ -1,15 +1,26 @@
 import os
 from typing import List
+from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 def normalize_database_url(raw_url: str) -> str:
-    """Ensure Render/Neon/Heroku postgres:// URLs use SQLAlchemy 2.0 postgresql+psycopg2:// dialect."""
+    """Ensure Render/Neon/Heroku postgres:// URLs use postgresql+psycopg2:// and strip unsupported query args."""
     url = (raw_url or "").strip()
     if url.startswith("postgres://"):
-        return "postgresql+psycopg2://" + url[len("postgres://"):]
-    if url.startswith("postgresql://"):
-        return "postgresql+psycopg2://" + url[len("postgresql://"):]
+        url = "postgresql+psycopg2://" + url[len("postgres://"):]
+    elif url.startswith("postgresql://"):
+        url = "postgresql+psycopg2://" + url[len("postgresql://"):]
+
+    if url.startswith("postgresql+"):
+        parsed = urlparse(url)
+        # Strip channel_binding / supa params that break older libpq/psycopg2 builds while keeping sslmode
+        filtered_qs = [
+            (k, v)
+            for k, v in parse_qsl(parsed.query, keep_blank_values=True)
+            if k.lower() not in {"channel_binding", "supa"}
+        ]
+        url = urlunparse(parsed._replace(query=urlencode(filtered_qs)))
     return url
 
 
