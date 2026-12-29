@@ -115,7 +115,7 @@ export default function AdminDashboard() {
           <div>
             <div className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full bg-purple-500/30 text-purple-100 text-xs font-semibold mb-2">
               <ShieldCheck className="w-3.5 h-3.5" />
-              <span>System Administrator Portal • Milestone 1</span>
+              <span>System Administrator Portal</span>
             </div>
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
               Platform Administration

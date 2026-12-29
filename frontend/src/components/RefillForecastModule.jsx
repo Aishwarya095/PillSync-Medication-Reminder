@@ -71,7 +71,7 @@ export default function RefillForecastModule({ onRefresh, showToast, targetPatie
           <div>
             <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-white/10 text-amber-100 text-[11px] font-semibold mb-2 backdrop-blur-md border border-white/15">
               <Zap className="w-3.5 h-3.5 text-amber-300" />
-              <span>Milestone 3 & 4 • AI Refill Prediction Engine</span>
+              <span>Predictive Refill & Stock Forecasting</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
               Predictive Stock & Refill Forecasting

@@ -8,14 +8,12 @@ import {
   UserCheck, ShieldCheck, Camera, Activity, HeartPulse, Zap, Users,
   Check, ArrowRight, Shield, Lock, LogIn, KeyRound, Calendar, Clock
 } from 'lucide-react'
-import ProjectRoadmapModal from './ProjectRoadmapModal'
 import AuthModal from './AuthModal'
 
 export default function SidebarLayout({ children, activeSection, onSelectSection, onRoleSwitch }) {
   const { user, login, logout } = useAuth()
   const navigate = useNavigate()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const [isRoadmapOpen, setIsRoadmapOpen] = useState(false)
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false)
   const [authModalMode, setAuthModalMode] = useState('login')
   const [switchingRole, setSwitchingRole] = useState(false)
@@ -89,26 +87,26 @@ export default function SidebarLayout({ children, activeSection, onSelectSection
     if (role === 'ADMIN') {
       return [
         {
-          group: 'Admin Console (Milestone 1)',
+          group: 'Administration',
           items: [
             { id: 'admin_portal', label: 'Assign & User Directory', icon: ShieldCheck, badge: 'Main' },
           ],
         },
         {
-          group: 'Medication Management (M2)',
+          group: 'Medication Operations',
           items: [
-            { id: 'my_medicines', label: 'System Medicine Catalog', icon: Pill, badge: 'M2' },
-            { id: 'schedules', label: 'All Dosage Schedules', icon: Calendar, badge: 'M2' },
-            { id: 'notifications', label: 'Notification Logs', icon: Bell, badge: 'FCM' },
+            { id: 'my_medicines', label: 'System Medicine Catalog', icon: Pill },
+            { id: 'schedules', label: 'All Dosage Schedules', icon: Calendar },
+            { id: 'notifications', label: 'Notification Logs', icon: Bell },
           ],
         },
         {
-          group: 'AI OCR & Analytics (M3 & M4)',
+          group: 'AI Tools & Clinical Analytics',
           items: [
-            { id: 'prescriptions', label: 'Prescriptions (AI OCR)', icon: Camera, badge: 'M3' },
-            { id: 'refill', label: 'Refill Forecast Engine', icon: Zap, badge: 'M3' },
-            { id: 'analytics', label: 'Analytics & Reports', icon: TrendingUp, badge: 'M4' },
-            { id: 'clinical_safety', label: 'Safety, SOS & Care Plans', icon: ShieldAlert, badge: 'M5' },
+            { id: 'prescriptions', label: 'Prescriptions (AI OCR)', icon: Camera, badge: 'AI' },
+            { id: 'refill', label: 'Refill Forecast Engine', icon: Zap },
+            { id: 'analytics', label: 'Analytics & Reports', icon: TrendingUp },
+            { id: 'clinical_safety', label: 'Safety, SOS & Care Plans', icon: ShieldAlert },
           ],
         },
         {
@@ -118,39 +116,33 @@ export default function SidebarLayout({ children, activeSection, onSelectSection
             { id: 'tracker', label: '👤 Switch to Patient View', icon: LayoutDashboard, roleTarget: 'PATIENT' },
           ],
         },
-        {
-          group: 'Curriculum & Progress',
-          items: [
-            { id: 'roadmap', label: '8-Week Project Roadmap', icon: TrendingUp, badge: 'M1-M5 Done' },
-          ],
-        },
       ]
     }
 
     if (role === 'CAREGIVER') {
       return [
         {
-          group: 'Caregiver Supervision (M1)',
+          group: 'Caregiver Supervision',
           items: [
             { id: 'caregiver_portal', label: 'Supervised Patients & Adherence', icon: Users, badge: 'Main' },
           ],
         },
         {
-          group: 'Medication Management (M2)',
+          group: 'Medication Management',
           items: [
-            { id: 'my_medicines', label: 'Patient Medications', icon: Pill, badge: 'M2' },
-            { id: 'schedules', label: 'Dosage Schedules', icon: Calendar, badge: 'M2' },
-            { id: 'history', label: 'Medication History', icon: History, badge: 'M2' },
-            { id: 'notifications', label: 'Push Notification Alerts', icon: Bell, badge: 'FCM' },
+            { id: 'my_medicines', label: 'Patient Medications', icon: Pill },
+            { id: 'schedules', label: 'Dosage Schedules', icon: Calendar },
+            { id: 'history', label: 'Medication History', icon: History },
+            { id: 'notifications', label: 'Push Notification Alerts', icon: Bell },
           ],
         },
         {
-          group: 'AI OCR & Analytics (M3 & M4)',
+          group: 'AI Tools & Clinical Safety',
           items: [
-            { id: 'prescriptions', label: 'Prescriptions (AI OCR)', icon: Camera, badge: 'M3' },
-            { id: 'refill', label: 'Refill Forecast Engine', icon: Zap, badge: 'M3' },
-            { id: 'analytics', label: 'Analytics & Reports', icon: TrendingUp, badge: 'M4' },
-            { id: 'clinical_safety', label: 'Care Plans, Safety & SOS', icon: ShieldAlert, badge: 'M5' },
+            { id: 'prescriptions', label: 'Prescriptions (AI OCR)', icon: Camera, badge: 'AI' },
+            { id: 'refill', label: 'Refill Forecast Engine', icon: Zap },
+            { id: 'analytics', label: 'Analytics & Reports', icon: TrendingUp },
+            { id: 'clinical_safety', label: 'Care Plans, Safety & SOS', icon: ShieldAlert },
           ],
         },
         {
@@ -160,40 +152,34 @@ export default function SidebarLayout({ children, activeSection, onSelectSection
             { id: 'admin_portal', label: '🛡️ Switch to Admin Console', icon: ShieldCheck, roleTarget: 'ADMIN' },
           ],
         },
-        {
-          group: 'Curriculum & Progress',
-          items: [
-            { id: 'roadmap', label: '8-Week Project Roadmap', icon: TrendingUp, badge: 'M1-M5 Done' },
-          ],
-        },
       ]
     }
 
     // Default: PATIENT
     return [
       {
-        group: 'Medication Management (Milestone 2)',
+        group: 'Medication Management',
         items: [
           { id: 'tracker', label: 'Live Intake Tracker', icon: LayoutDashboard, badge: 'Live' },
-          { id: 'my_medicines', label: 'My Medicines', icon: Pill, badge: 'M2' },
-          { id: 'schedules', label: 'Dosage Schedules', icon: Calendar, badge: 'M2' },
-          { id: 'history', label: 'Medication History', icon: History, badge: 'M2' },
-          { id: 'notifications', label: 'Push Notifications', icon: Bell, badge: 'FCM' },
+          { id: 'my_medicines', label: 'My Medicines', icon: Pill },
+          { id: 'schedules', label: 'Dosage Schedules', icon: Calendar },
+          { id: 'history', label: 'Medication History', icon: History },
+          { id: 'notifications', label: 'Push Notifications', icon: Bell },
         ],
       },
       {
-        group: 'AI OCR, Refill & Safety (M3–M5)',
+        group: 'AI Tools & Clinical Safety',
         items: [
-          { id: 'prescriptions', label: 'Prescriptions (AI OCR)', icon: Camera, badge: 'M3' },
-          { id: 'refill', label: 'Refill Forecast Engine', icon: Zap, badge: 'M3' },
-          { id: 'analytics', label: 'Analytics & Reports', icon: TrendingUp, badge: 'M4' },
-          { id: 'clinical_safety', label: 'Safety, SOS & Care Plans', icon: ShieldAlert, badge: 'M5' },
+          { id: 'prescriptions', label: 'Prescriptions (AI OCR)', icon: Camera, badge: 'AI' },
+          { id: 'refill', label: 'Refill Forecast Engine', icon: Zap },
+          { id: 'analytics', label: 'Analytics & Reports', icon: TrendingUp },
+          { id: 'clinical_safety', label: 'Safety, SOS & Care Plans', icon: ShieldAlert },
         ],
       },
       {
-        group: 'Clinical Profile (Milestone 1)',
+        group: 'Clinical Profile',
         items: [
-          { id: 'patient_profile', label: 'Profile & Conditions', icon: HeartPulse, badge: 'M1' },
+          { id: 'patient_profile', label: 'Profile & Conditions', icon: HeartPulse },
           { id: 'vitals', label: 'Test Reports & Vitals', icon: Activity },
         ],
       },
@@ -202,12 +188,6 @@ export default function SidebarLayout({ children, activeSection, onSelectSection
         items: [
           { id: 'caregiver_portal', label: '🩺 Switch to Caregiver View', icon: UserCheck, roleTarget: 'CAREGIVER' },
           { id: 'admin_portal', label: '🛡️ Switch to Admin Console', icon: ShieldCheck, roleTarget: 'ADMIN' },
-        ],
-      },
-      {
-        group: 'Curriculum & Progress',
-        items: [
-          { id: 'roadmap', label: '8-Week Project Roadmap', icon: TrendingUp, badge: 'M1-M5 Done' },
         ],
       },
     ]
@@ -329,10 +309,8 @@ export default function SidebarLayout({ children, activeSection, onSelectSection
                         <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${
                           item.badge === 'Main'
                             ? 'bg-blue-500 text-white'
-                            : item.badge === 'Active'
+                            : item.badge === 'Live' || item.badge === 'Active'
                             ? 'bg-emerald-500/30 text-emerald-200'
-                            : item.badge === 'M1 Done'
-                            ? 'bg-emerald-500/20 text-emerald-300'
                             : 'bg-purple-500/30 text-purple-200'
                         }`}>
                           {item.badge}
@@ -346,21 +324,8 @@ export default function SidebarLayout({ children, activeSection, onSelectSection
           </div>
         </div>
 
-        {/* Sidebar Footer with Milestone 1 Badge & Log Out / Sign In */}
+        {/* Sidebar Footer with Log Out / Sign In */}
         <div className="p-4 border-t border-white/5 space-y-3">
-          <button
-            onClick={() => setIsRoadmapOpen(true)}
-            className="w-full p-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-left transition-all group"
-          >
-            <div className="flex items-center justify-between text-xs font-bold text-white mb-1">
-              <span className="flex items-center space-x-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Milestone 1</span>
-              </span>
-              <span className="text-[10px] text-emerald-400 font-semibold">100% ✓</span>
-            </div>
-            <p className="text-[10px] text-slate-400">Core Setup, DB & Auth complete. Click for full roadmap.</p>
-          </button>
 
           {user ? (
             <button
@@ -408,7 +373,7 @@ export default function SidebarLayout({ children, activeSection, onSelectSection
             </div>
           </div>
 
-          {/* Center: Milestone 1 Role Switcher (Desktop) */}
+          {/* Center: Role Switcher (Desktop) */}
           <div className="hidden md:flex items-center bg-slate-100/90 p-1 rounded-2xl border border-slate-200/80 shadow-xs">
             <button
               onClick={() => handleRoleSwitch('PATIENT')}
@@ -447,15 +412,6 @@ export default function SidebarLayout({ children, activeSection, onSelectSection
 
           {/* User Controls & Bell Notification */}
           <div className="flex items-center space-x-3">
-            {/* Roadmap Modal Button */}
-            <button
-              onClick={() => setIsRoadmapOpen(true)}
-              className="hidden sm:flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-blue-50 text-blue-700 text-xs font-bold border border-blue-200/60 hover:bg-blue-100 transition-colors"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-blue-600" />
-              <span>Full Roadmap</span>
-            </button>
-
             {/* Notification Bell with Badge '11' */}
             <div className="relative cursor-pointer">
               <div className="w-10 h-10 rounded-2xl bg-white border border-slate-200/80 flex items-center justify-center text-slate-600 hover:text-slate-900 shadow-xs">
@@ -531,9 +487,6 @@ export default function SidebarLayout({ children, activeSection, onSelectSection
           {children}
         </main>
       </div>
-
-      {/* Project Roadmap Modal */}
-      <ProjectRoadmapModal isOpen={isRoadmapOpen} onClose={() => setIsRoadmapOpen(false)} />
 
       {/* In-App Sign In / Register Modal (Never Leaves This UI) */}
       <AuthModal

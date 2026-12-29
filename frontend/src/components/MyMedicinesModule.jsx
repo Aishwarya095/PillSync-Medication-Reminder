@@ -182,7 +182,7 @@ export default function MyMedicinesModule({
           <div>
             <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-white/10 text-blue-200 text-[11px] font-semibold mb-2 backdrop-blur-md border border-white/15">
               <Pill className="w-3.5 h-3.5 text-blue-300" />
-              <span>Milestone 2 • Step 1: Medicine Management Module</span>
+              <span>Medication Inventory Management</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">My Medicines Cabinet</h2>
             <p className="text-xs sm:text-sm text-blue-100/90 mt-1 max-w-xl">

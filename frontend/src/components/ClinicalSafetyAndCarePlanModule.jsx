@@ -245,7 +245,7 @@ export default function ClinicalSafetyAndCarePlanModule({
           <div>
             <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-white/10 text-rose-200 text-[11px] font-semibold mb-2 backdrop-blur-md border border-white/15">
               <ShieldAlert className="w-3.5 h-3.5 text-rose-300" />
-              <span>Milestone 5 • Clinical Safety, AI Care Plans, SOS &amp; Physician Reports</span>
+              <span>Clinical Safety, AI Care Plans, SOS &amp; Physician Reports</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
               Clinical Safety &amp; Care Plan Center
