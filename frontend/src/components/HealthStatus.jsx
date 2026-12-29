@@ -94,7 +94,7 @@ export default function HealthStatus() {
         <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200/60">
           <span className="text-xs font-medium text-slate-700">OpenAPI Docs</span>
           <a
-            href="http://127.0.0.1:8000/docs"
+            href="/docs"
             target="_blank"
             rel="noreferrer"
             className="text-xs font-semibold text-blue-600 hover:text-blue-700 underline"
