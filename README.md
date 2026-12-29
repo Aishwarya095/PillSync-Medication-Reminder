@@ -1,5 +1,7 @@
 # PillSync — Intelligent Medicine Reminder & Medication Tracking Platform
 
+**Live Web App:** [https://pillsync-medication-reminder.vercel.app/](https://pillsync-medication-reminder.vercel.app/) | **Live API Docs:** [https://pillsync-medication-reminder.vercel.app/docs](https://pillsync-medication-reminder.vercel.app/docs)
+
 **PillSync** is a full-stack healthcare medication adherence, prescription OCR, and refill forecasting platform built with **FastAPI**, **React (Vite + Tailwind CSS)**, and **SQLAlchemy (PostgreSQL / SQLite)**. It supports role-based workflows across **Patients** (including multi-member **Household / Family Profiles**), **Caregivers**, and **System Administrators**.
 
 ---
