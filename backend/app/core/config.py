@@ -1,6 +1,7 @@
 import os
 from typing import List
 from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -40,6 +41,14 @@ class Settings(BaseSettings):
     
     # Database: Default to SQLite for local dev (/tmp on Vercel); supports PostgreSQL via DATABASE_URL
     DATABASE_URL: str = normalize_database_url(_raw_db_url)
+
+    @field_validator("DATABASE_URL", mode="before")
+    @classmethod
+    def _validate_database_url(cls, v: object) -> str:
+        raw = str(v).strip() if v else ""
+        if not raw:
+            raw = os.getenv("POSTGRES_URL", "").strip() or _default_sqlite
+        return normalize_database_url(raw)
 
     # Optional AI Vision Keys for Cursive Handwriting Prescription OCR
     GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
